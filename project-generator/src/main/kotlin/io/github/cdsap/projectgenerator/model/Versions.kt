@@ -81,7 +81,7 @@ data class Android(
     val hiltAandroidx: String = "1.4.0",
     val metro: String = "1.6.1",
     val metroPlugin: String = "1.6.1",
-    val composeBom: String = "2026.11.01",
+    val composeBom: String = "2026.12.00",
     val robolectric: String = "4.18.1",
     val espresso: String = "3.7.0",
 )
