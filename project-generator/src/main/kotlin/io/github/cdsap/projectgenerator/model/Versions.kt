@@ -79,7 +79,7 @@ data class Android(
     val kotlinMultiplatformLibrary: Boolean = false,
     val hilt: String = "2.60.1",
     val hiltAandroidx: String = "1.4.0",
-    val metro: String = "1.6.0",
+    val metro: String = "1.6.1",
     val metroPlugin: String = "1.6.1",
     val composeBom: String = "2026.11.01",
     val robolectric: String = "4.18.1",
