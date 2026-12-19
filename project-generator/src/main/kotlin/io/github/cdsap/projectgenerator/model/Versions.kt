@@ -66,7 +66,7 @@ data class Kotlin(
 data class Android(
     val agp: String = "9.5.3",
     val agp9: String = "9.0.0-rc02",
-    val androidxCore: String = "1.19.1",
+    val androidxCore: String = "1.20.0",
     val appcompat: String = "1.8.0",
     val material: String = "1.14.0",
     val lifecycle: String = "2.11.1",
