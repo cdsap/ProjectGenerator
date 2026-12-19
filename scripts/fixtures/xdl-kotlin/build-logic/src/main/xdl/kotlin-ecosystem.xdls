@@ -1,0 +1,14 @@
+package local.kotlin
+
+import xdl.gradle.bootstrap
+
+record ProjectDependency {
+  project: String
+}
+
+root KotlinLibrary {
+  kotlinLibrary {
+    javaVersion: Int
+    dependencies: [ProjectDependency]?
+  }
+}

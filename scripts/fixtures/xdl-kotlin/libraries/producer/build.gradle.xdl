@@ -1,0 +1,3 @@
+kotlinLibrary {
+  javaVersion 21
+}
