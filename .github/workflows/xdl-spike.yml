@@ -1,0 +1,38 @@
+name: XDL Kotlin spike
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/fixtures/xdl-kotlin/**
+      - scripts/verify-xdl-spike.sh
+      - .github/workflows/xdl-spike.yml
+
+permissions:
+  contents: read
+
+jobs:
+  official-milestone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify distribution, Kotlin reaction, sources, tests and tooling
+        run: bash scripts/verify-xdl-spike.sh
+      - name: Publish spike evidence, including failures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: xdl-9.10-m2-evidence
+          if-no-files-found: error
+          path: |
+            build/xdl-spike/run.*/logs/
+            build/xdl-spike/run.*/fixture/applications/consumer/build/test-results/
+            build/xdl-spike/run.*/fixture/applications/consumer/build/reports/tests/
+            build/xdl-spike/run.*/fixture/build-logic/build/generated/xdl/
+            build/xdl-spike/run.*/fixture/.gradle/xdl/
+          include-hidden-files: true

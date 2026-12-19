@@ -1,0 +1,10 @@
+settings {
+  pluginManagement {
+    includedBuilds ["build-logic"]
+    repositories [:gradlePluginPortal, :mavenCentral]
+  }
+  plugins [{ id "local.kotlin-ecosystem" }]
+  dependencyResolutionManagement { repositories [:mavenCentral] }
+  rootProject { name "xdl-kotlin-spike" }
+  include [":libraries:producer", ":applications:consumer"]
+}
