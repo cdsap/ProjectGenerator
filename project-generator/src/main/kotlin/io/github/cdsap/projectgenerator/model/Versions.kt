@@ -71,7 +71,7 @@ data class Android(
     val material: String = "1.14.0",
     val lifecycle: String = "2.11.1",
     val fragment: String = "1.9.2",
-    val activity: String = "1.13.0",
+    val activity: String = "1.13.1",
     val constraintlayout: String = "2.2.2",
     val work: String = "2.12.0",
     val room: String = "2.8.5",
