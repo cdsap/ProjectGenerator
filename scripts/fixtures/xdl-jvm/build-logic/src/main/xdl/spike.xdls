@@ -1,0 +1,16 @@
+package spike
+
+trait JvmDefaults {
+  javaVersion: Int
+}
+
+root JvmModule with JvmDefaults {
+  jvmModule {
+    projects: [ProjectDependency]?
+    testImplementation: [String]?
+  }
+}
+
+record ProjectDependency {
+  project: String
+}
