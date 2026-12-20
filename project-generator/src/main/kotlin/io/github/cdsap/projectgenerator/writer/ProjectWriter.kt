@@ -28,40 +28,55 @@ class ProjectWriter(
     private val projectName: String,
     private val nameMaps: ProjectNameMaps
 ) {
-    fun write() {
+    fun write() = write(null)
+
+    internal fun write(xdl: XdlBuildDefinition?) {
+        val (declarative, conventional) = languages.partition { it.isXdl }
+        if (declarative.isNotEmpty()) {
+            require(typeOfProjectRequested == TypeProjectRequested.JVM) { "XDL requires a JVM project." }
+            requireNotNull(xdl) { "XDL build definition is required." }
+        }
+
         NameMappings.configure(nameMaps)
-        println("Creating Convention Plugin files")
-        ConventionPluginWriter(languages, versions, typeOfProjectRequested).write()
+        if (conventional.isNotEmpty()) {
+            println("Creating Convention Plugin files")
+            ConventionPluginWriter(conventional, versions, typeOfProjectRequested).write()
+        }
         println("Creating Modules files")
         runBlocking {
-        when (typeOfProjectRequested) {
-            TypeProjectRequested.ANDROID -> AndroidModulesWriter(
-                nodes,
-                languages,
-                typeOfStringResources,
-                generateUnitTest,
-                versions,
-                versions.di,
-                nameMaps
-            ).write()
+            when (typeOfProjectRequested) {
+                TypeProjectRequested.ANDROID -> AndroidModulesWriter(
+                    nodes,
+                    languages,
+                    typeOfStringResources,
+                    generateUnitTest,
+                    versions,
+                    versions.di,
+                    nameMaps
+                ).write()
 
-            TypeProjectRequested.JVM -> JvmModulesWriter(
-                nodes,
-                languages,
-                generateUnitTest,
-                versions,
-                nameMaps
-            ).write()
-        }
+                TypeProjectRequested.JVM -> JvmModulesWriter(
+                    nodes,
+                    languages,
+                    generateUnitTest,
+                    versions,
+                    nameMaps
+                ).write(xdl)
+            }
         }
 
         println("Creating Project files")
         createGradleProperties(languages)
         createGitignore(languages)
         copyGradleWrapper(gradle, languages)
-        createToml(languages)
-        writeSettingsGradle(nodes, languages, versions, develocity, projectName)
-        createProjectBuildGradle(languages)
+        if (conventional.isNotEmpty()) {
+            createToml(conventional)
+            writeSettingsGradle(nodes, conventional, versions, develocity, projectName)
+            createProjectBuildGradle(conventional)
+        }
+        declarative.forEach {
+            requireNotNull(xdl).writeRoot(File(it.projectName), nodes, versions, projectName, nameMaps)
+        }
         normalizeKotlinFiles(languages)
     }
 
