@@ -156,7 +156,9 @@ cd ./projects_generated/xdl-demo
 - The experimental wrapper pins Gradle `9.10.0-milestone-2`. The CLI Gradle version overrides YAML, which overrides the format default. The library selects the same wrapper with `Language.XDL`.
 - The validated profile uses Kotlin and kotlin-test 2.5.0, JUnit 4.13.2 and a JDK 23 or 21 toolchain. For JDK 21 set `project.jdk` to `"21"` in your versions file. The JVM convention and XDL profile both use coroutines 1.7.3 and Vintage 5.10.1.
 - By default Spotlight is requested in `settings.gradle.xdl` and dependency analysis uses one root `build.gradle.kts`. To omit both optional plugins, pass a versions file containing `additionalSettingsPlugins: []` and `additionalBuildGradleRootPlugins: []` on separate lines.
-- Android, Develocity and custom plugins are unavailable in this profile. Use a fresh directory when switching formats or plugin profiles. Regenerate the build when updating the experimental wrapper so the schema, plugin and tooling match.
+- Android and custom plugins are unavailable in this profile. Use a fresh directory when switching formats or plugin profiles. Regenerate the build when updating the experimental wrapper so the schema, plugin and tooling match.
+- XDL supports Develocity 4.6.2 with Common Custom User Data 2.2 or 2.8.0. Use `--develocity` to enable the YAML `project.develocityUrl` or `--develocity-url https://your-server.example` to enable and override it. URLs must use HTTPS without credentials, queries or fragments.
+- With Develocity enabled and no server URL, generated builds agree to the Gradle terms and use the public scan service. Run the generated wrapper with `--no-scan` to prevent publication. Leave both flags off to omit the scan plugins entirely.
 
 #### Example
 ```kotlin

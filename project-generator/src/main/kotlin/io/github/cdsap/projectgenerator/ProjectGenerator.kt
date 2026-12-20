@@ -59,7 +59,7 @@ class ProjectGenerator(
         }
         val xdl = if (language.includesXdl) {
             val xdlRoot = projectLanguageAttributes.single { it.isXdl }.projectName
-            XdlJvmRenderer(nameMaps).also { it.validate(nodes, projectName, xdlRoot, versions) }
+            XdlJvmRenderer(nameMaps, develocity).also { it.validate(nodes, projectName, xdlRoot, versions) }
         } else null
         NameMappings.configure(nameMaps)
 

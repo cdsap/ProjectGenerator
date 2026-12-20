@@ -23,6 +23,22 @@ version=$(head -n 1 project-generator/src/main/resources/supported-xdl-gradle-ve
     grep -F "app/app/build.gradle.xdl:1:13:unknown property 'unknownField'" "$work/diagnostic"
 )
 
+./cli/projectGenerator generate-project --type jvm --language xdl --modules 6 \
+    --develocity-url https://example.invalid --output-dir "$work/scans"
+(
+    cd "$work/scans"
+    cat > "$work/check-scans.init.gradle.kts" <<'KOTLIN'
+gradle.settingsEvaluated {
+    if (rootDir.name == "scans") {
+        check(pluginManager.hasPlugin("com.gradle.develocity"))
+        check(pluginManager.hasPlugin("com.gradle.common-custom-user-data-gradle-plugin"))
+        check(pluginManager.hasPlugin("com.fueledbycaffeine.spotlight"))
+    }
+}
+KOTLIN
+    ./gradlew --no-scan --max-workers=2 -I "$work/check-scans.init.gradle.kts" help
+)
+
 printf 'project:\n  jdk: "21"\nadditionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n' > "$work/minimal.yaml"
 ./cli/projectGenerator generate-project --type jvm --language xdl --modules 30 --layers 5 \
     --versions-file "$work/minimal.yaml" --output-dir "$work/minimal"
