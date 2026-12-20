@@ -2,12 +2,20 @@ package io.github.cdsap.projectgenerator.generator.xdl
 
 import io.github.cdsap.projectgenerator.ProjectNameMaps
 import io.github.cdsap.projectgenerator.generator.rootproject.BuildGradle
+import io.github.cdsap.projectgenerator.model.GenerationValidationException
 import io.github.cdsap.projectgenerator.model.LanguageAttributes
 import io.github.cdsap.projectgenerator.model.ProjectGraph
 import io.github.cdsap.projectgenerator.model.Versions
 import java.io.File
 
-internal class XdlJvmRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameMaps) {
+internal class XdlJvmRenderer(nameMaps: ProjectNameMaps, private val develocity: Boolean = false) : XdlRenderer(nameMaps) {
+    override fun validate(nodes: List<ProjectGraph>, projectName: String, projectRootPath: String, versions: Versions) {
+        super.validate(nodes, projectName, projectRootPath, versions)
+        if (!develocity && File(projectRootPath, "build-logic/src/main/xdl/scan.xdls").exists()) {
+            throw GenerationValidationException("Existing Develocity configuration conflicts with XDL. Choose a new --output-dir.")
+        }
+    }
+
     override fun writeRoot(
         root: File,
         nodes: List<ProjectGraph>,
@@ -15,7 +23,7 @@ internal class XdlJvmRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameMaps)
         projectName: String
     ) {
         writeSettings(root, nodes, versions, projectName)
-        XdlJvmPluginWriter.write(root, versions)
+        XdlJvmPluginWriter.write(root, versions, develocity)
         if (versions.additionalBuildGradleRootPlugins.isNotEmpty()) {
             val plugins = BuildGradle().additionalBuildGradlePlugins(versions).trim().prependIndent("    ")
             root.resolve("build.gradle.kts").writeText("plugins {\n$plugins\n}\n")
@@ -36,6 +44,11 @@ internal class XdlJvmRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameMaps)
             appendLine("  ]")
             appendLine("  dependencyResolutionManagement { repositories [:mavenCentral] }")
             appendLine("  rootProject { name ${literal(projectName)} }")
+            if (develocity) {
+                val url = versions.project.develocityUrl
+                val server = if (url.isBlank()) "" else " server ${literal(url)} "
+                appendLine("  buildScans {$server}")
+            }
             appendLine("  include [")
             nodes.forEach { appendLine("    ${literal(path(it))},") }
             appendLine("  ]")

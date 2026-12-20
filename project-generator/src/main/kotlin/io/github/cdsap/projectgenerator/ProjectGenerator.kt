@@ -46,7 +46,7 @@ class ProjectGenerator(
             moduleNameParts = moduleNameParts
         )
         val xdl = if (language == Language.XDL) {
-            XdlJvmRenderer(nameMaps).also { it.validate(nodes, projectName, projectRootPath, versions) }
+            XdlJvmRenderer(nameMaps, develocity).also { it.validate(nodes, projectName, projectRootPath, versions) }
         } else null
         NameMappings.configure(nameMaps)
 

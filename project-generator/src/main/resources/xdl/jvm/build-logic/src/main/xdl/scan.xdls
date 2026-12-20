@@ -1,0 +1,9 @@
+package com.logic.xdl
+
+import xdl.gradle.bootstrap
+
+extension ScanSettings for Settings {
+  buildScans {
+    server: String?
+  }
+}

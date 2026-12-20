@@ -27,8 +27,8 @@ class XdlCliTest {
     fun `XDL validates capabilities before writing`() {
         rejected("--type jvm", "--language", "xdl")
         val jvm = arrayOf("--type", "jvm", "--language", "xdl")
-        rejected("Develocity", *jvm, "--develocity")
-        rejected("Develocity", *jvm, "--develocity-url", "https://example.org")
+        rejected("HTTPS", *jvm, "--develocity-url", "http://example.invalid")
+        rejected("HTTPS", *jvm, "--develocity-url", "https://user@example.invalid")
         rejected("requires Gradle", *jvm, "--gradle", Gradle.latest().version)
         rejected("requires Gradle", *jvm, "--gradle", "9.10.0-milestone-99")
     }
@@ -43,8 +43,30 @@ class XdlCliTest {
         rejected("Kotlin", *args)
         file.writeText("additionalSettingsPlugins:\n  - id: custom.plugin\n    version: '1'")
         rejected("additionalSettingsPlugins", *args)
-        file.writeText("project:\n  develocityUrl: https://example.org")
-        rejected("Develocity", *args)
+        file.writeText("project:\n  ccud: '1.0'")
+        rejected("CCUD", *args, "--develocity")
+    }
+
+    @Test
+    fun `XDL develocity requires opt in and honors CLI URL over YAML`() {
+        val file = root.resolve("versions.yaml")
+        file.writeText("project:\n  develocityUrl: https://yaml.invalid")
+        val args = arrayOf("--type", "jvm", "--language", "xdl", "--versions-file", file.path)
+        generate("disabled", *args)
+        assertFalse(root.resolve("disabled/settings.gradle.xdl").readText().contains("buildScans"))
+        assertFalse(root.resolve("disabled/build-logic/build.gradle.xdl").readText().contains("develocity"))
+        generate("yaml", *args, "--develocity")
+        assertTrue(root.resolve("yaml/settings.gradle.xdl").readText().contains("https://yaml.invalid"))
+        generate("cli", *args, "--develocity-url", "https://cli.invalid")
+        val settings = root.resolve("cli/settings.gradle.xdl").readText()
+        assertTrue(settings.contains("https://cli.invalid"))
+        assertFalse(settings.contains("https://yaml.invalid"))
+        val reaction = root.resolve("cli/build-logic/src/main/kotlin/com/logic/xdl/ScanReaction.kt").readText()
+        assertFalse(reaction.contains("allowUntrustedServer"))
+        assertFalse(reaction.contains("accessKey"))
+        file.writeText("project:\n  develocityUrl: null")
+        generate("public", *args, "--develocity")
+        assertTrue(root.resolve("public/settings.gradle.xdl").readText().contains("buildScans {}"))
     }
 
     private fun generate(name: String, vararg args: String) {
