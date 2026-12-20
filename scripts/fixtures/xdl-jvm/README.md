@@ -1,6 +1,6 @@
 # XDL JVM spike (#571)
 
-From the repository root run `./scripts/check_xdl_spike.sh` with JDK 21 and network access to Gradle distributions, Maven Central and the plugin portal. No Android SDK is required. The runner copies the fixture and repository wrapper launcher into a temporary directory, pins the distribution with SHA-256 and deletes the temporary copy on exit. The stable wrapper catalog stays unchanged.
+From the repository root run `./scripts/check_xdl_spike.sh` with JDK 21 and network access to Gradle distributions, Maven Central and the plugin portal. No Android SDK is required. The runner copies the fixture into a temporary directory, unpacks the experimental wrapper bundle, verifies the wrapper JAR and distribution checksum pin and deletes the temporary copy on exit. The stable wrapper catalog stays unchanged.
 
 ## Local evidence, 19 December 2026
 
