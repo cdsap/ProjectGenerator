@@ -1,6 +1,6 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { promisify } = require('node:util');
+const { promisify, stripVTControlCharacters } = require('node:util');
 const execFile = promisify(require('node:child_process').execFile);
 
 class InvalidRequest extends Error {}
@@ -89,10 +89,11 @@ async function generate(cli, cwd, args, upload) {
     const xdl = args.includes('--language=xdl');
     if (xdl) args.push('--output-dir=' + project);
     try {
-        await execFile(cli, args, { cwd: project, timeout: 120000 });
+        await execFile(cli, args, { cwd: project, timeout: 120000, env: { ...process.env, NO_COLOR: '1' } });
     } catch (error) {
         if (error.killed || typeof error.code !== 'number') throw error;
-        const message = error.stderr?.match(/^Error: (.+)$/m)?.[1];
+        const output = stripVTControlCharacters(`${error.stderr ?? ''}\n${error.stdout ?? ''}`);
+        const message = output.match(/^\s*Error:\s+(.+)$/m)?.[1];
         if (message) throw new InvalidRequest(message);
         if (upload && error.stderr?.includes('jackson')) throw new InvalidRequest('Check the uploaded versions YAML.');
         throw error;

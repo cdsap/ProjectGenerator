@@ -5,7 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { promisify } = require('node:util');
 const execFile = promisify(require('node:child_process').execFile);
-const { argumentsFor, detectXdl, inWorkspace } = require('./generation.cjs');
+const { argumentsFor, detectXdl, inWorkspace, generate, InvalidRequest } = require('./generation.cjs');
 
 const profile = '9.10.0-milestone-2';
 const jvm = { type: 'jvm', language: 'xdl', modules: '10' };
@@ -41,6 +41,20 @@ test('remove generated files even if the download fails', async t => {
         throw new Error('download interrupted');
     }), /download interrupted/);
     assert.deepEqual(await fs.readdir(root), []);
+});
+
+test('CLI usage errors survive terminal formatting on either output stream', async () => {
+    for (const stream of ['stdout', 'stderr']) {
+        await inWorkspace(os.tmpdir(), async cwd => {
+            const stub = path.join(cwd, 'cli');
+            const message = 'Usage: generate-project\\n\\n\\033[31mError:\\033[0m --room-database requires Android\\n';
+            await fs.writeFile(stub, `#!/bin/sh\nprintf '${message}' ${stream === 'stderr' ? '>&2' : ''}\nexit 1\n`, { mode: 0o755 });
+            await assert.rejects(generate(stub, cwd, []), {
+                constructor: InvalidRequest,
+                message: '--room-database requires Android'
+            });
+        });
+    }
 });
 
 const cli = process.env.TEST_GENERATOR_CLI;
