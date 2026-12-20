@@ -1,0 +1,5 @@
+plugin {
+  displayName "ProjectGenerator Kotlin/JVM"
+  description "Declarative definitions for generated JVM modules."
+  reactions [:com.logic.xdl.JvmReaction]
+}
