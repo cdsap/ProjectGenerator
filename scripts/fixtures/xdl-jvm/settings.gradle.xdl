@@ -1,0 +1,10 @@
+settings {
+  pluginManagement { includedBuilds ["build-logic"] }
+  plugins [{ id "local.spike" }]
+  dependencyResolutionManagement { repositories [:mavenCentral] }
+  rootProject { name "xdl-spike" }
+  include [":libs:producer", ":consumer"]
+  defaults [
+    JvmDefaults { javaVersion 21 }
+  ]
+}
