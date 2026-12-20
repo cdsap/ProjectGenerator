@@ -29,20 +29,31 @@ class XdlPreflightTest {
     }
 
     @Test
-    fun `library rejects invalid and unfinished outputs before writing`(@TempDir root: File) {
-        val output = root.resolve("custom")
-        val unavailable = assertThrows<GenerationValidationException> {
+    fun `all shapes generate declarative JVM modules with the shared layout`(@TempDir root: File) {
+        Shape.entries.forEach { shape ->
+            val output = root.resolve(shape.name)
             ProjectGenerator(
                 modules = 10,
                 layers = 3,
-                shape = Shape.RECTANGLE,
+                shape = shape,
                 language = Language.XDL,
                 typeOfProjectRequested = TypeProjectRequested.JVM,
                 projectName = "demo",
                 projectRootPath = output.path
             ).write()
+            assertTrue(output.resolve("settings.gradle.xdl").isFile)
+            assertTrue(output.resolve("graph.dot").isFile)
+            assertTrue(output.resolve("build-logic/build.gradle.xdl").isFile)
+            assertTrue(output.resolve("build.gradle.kts").readText().contains("com.autonomousapps.dependency-analysis"))
+            assertFalse(output.resolve("settings.gradle.kts").exists())
+            val modules = output.walk().filter { it.name == "build.gradle.xdl" && it.parentFile.name != "build-logic" }
+            assertEquals(LayerDistribution(10, 3).get(shape).sum() + 1, modules.count(), shape.name)
         }
-        assertTrue(unavailable.message.orEmpty().contains("XDL generation is not available"))
+    }
+
+    @Test
+    fun `library rejects incompatible wrappers before writing`(@TempDir root: File) {
+        val output = root.resolve("custom")
         val incompatible = assertThrows<GenerationValidationException> {
             ProjectGenerator(
                 modules = 10,

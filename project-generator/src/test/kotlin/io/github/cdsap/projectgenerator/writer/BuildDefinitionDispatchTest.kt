@@ -40,11 +40,9 @@ class BuildDefinitionDispatchTest {
                 root: File,
                 nodes: List<ProjectGraph>,
                 versions: Versions,
-                projectName: String,
-                nameMaps: ProjectNameMaps
+                projectName: String
             ) {
                 assertEquals(xdl, root)
-                assertEquals(names, nameMaps)
                 root.resolve("settings.gradle.xdl").writeText("settings {}")
             }
 

@@ -75,7 +75,7 @@ class ProjectWriter(
             createProjectBuildGradle(conventional)
         }
         declarative.forEach {
-            requireNotNull(xdl).writeRoot(File(it.projectName), nodes, versions, projectName, nameMaps)
+            requireNotNull(xdl).writeRoot(File(it.projectName), nodes, versions, projectName)
         }
         normalizeKotlinFiles(languages)
     }

@@ -24,14 +24,35 @@ class XdlCliTest {
     }
 
     @Test
-    fun `XDL validates capabilities before the renderer guard`() {
+    fun `XDL validates capabilities before writing`() {
         rejected("--type jvm", "--language", "xdl")
         val jvm = arrayOf("--type", "jvm", "--language", "xdl")
-        rejected("XDL generation is not available", *jvm)
         rejected("Develocity", *jvm, "--develocity")
         rejected("Develocity", *jvm, "--develocity-url", "https://example.org")
         rejected("requires Gradle", *jvm, "--gradle", Gradle.latest().version)
         rejected("requires Gradle", *jvm, "--gradle", "9.10.0-milestone-99")
+    }
+
+    @Test
+    fun `reject unverified profiles before creating directories`() {
+        val file = root.resolve("versions.yaml")
+        val args = arrayOf("--type", "jvm", "--language", "xdl", "--versions-file", file.path)
+        file.writeText("project:\n  jdk: '17'")
+        rejected("project.jdk", *args)
+        file.writeText("kotlin:\n  kgp: '2.4.0'")
+        rejected("Kotlin", *args)
+        file.writeText("additionalSettingsPlugins:\n  - id: custom.plugin\n    version: '1'")
+        rejected("additionalSettingsPlugins", *args)
+        file.writeText("project:\n  develocityUrl: https://example.org")
+        rejected("Develocity", *args)
+    }
+
+    private fun generate(name: String, vararg args: String) {
+        val output = root.resolve(name)
+        GenerateProjects().parse(listOf("--modules", "10", "--output-dir", output.path) + args)
+        assertTrue(output.resolve("settings.gradle.xdl").isFile)
+        assertFalse(output.resolve("build.gradle.kts").exists())
+        assertTrue(output.resolve("gradle/wrapper/gradle-wrapper.properties").readText().contains(Gradle.supportedXdl().first().version))
     }
 
     @Test
@@ -42,9 +63,9 @@ class XdlCliTest {
         val pin = Gradle.supportedXdl().first()
         file.writeText("gradle: ${Gradle.latest().version}")
         rejected("requires Gradle", *xdl)
-        rejected("XDL generation is not available", *xdl, "--gradle", pin.version)
+        generate("override", *xdl, "--gradle", pin.version)
         file.writeText("gradle: ${pin.cliValue}")
-        rejected("XDL generation is not available", *xdl)
+        generate("yaml", *xdl)
         rejected("--language xdl", *args)
         for (flag in listOf("roomDatabase", "kotlinMultiplatformLibrary")) {
             file.writeText("android:\n  $flag: true")

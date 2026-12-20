@@ -48,7 +48,7 @@ Then, you can use the versions.yaml in the `generate-project` command:
 - `--shape`: triangle, rhombus, flat, rectangle, middle_bottleneck, inverse_triangle (default: rectangle)
 - `--modules` (required): Number of modules to create
 - `--layers`: Number of layers (default: 5)
-- `--language`: kts (default), groovy, both, xdl (experimental validation only)
+- `--language`: kts (default), groovy, both, xdl (experimental JVM)
 - `--type`: android (default), jvm
 - `--di`: hilt (default), metro, none
 - `--classes-module`: Number of classes per module (minimum/default: 10)
@@ -60,13 +60,13 @@ Then, you can use the versions.yaml in the `generate-project` command:
 - `--develocity-url`: Specify Develocity URL
 - `--versions-file`: Path to a custom YAML file with dependency versions
 - `--project-name`: Name of the project
-- `--output-dir`: Output directory for the generated project. For `kts` and `groovy`, files are written directly there. For `both`, `project_kts` and `project_groovy` subdirectories are created inside it.
+- `--output-dir`: Output directory for the generated project. For `kts`, `groovy` and `xdl`, files are written directly there. For `both`, `project_kts` and `project_groovy` subdirectories are created inside it.
 - `--room-database`: Enable Room database generation (default: false). Only for Android projects.
 - `--android-kotlin-multiplatform-library`: For Android projects, generate Android library modules with `com.android.kotlin.multiplatform.library` instead of `com.android.library` (default: false).
 
 Android projects use the default AGP version from `Versions()` unless you override it in `--versions-file`.
 
-By default, projects are generated under `projects_generated/<projectName>/project_kts` or `project_groovy`. When `--output-dir` is provided, single-language projects are written directly to that directory.
+By default, projects are generated under `projects_generated/<projectName>/project_kts`, `project_groovy` or `project_xdl`. When `--output-dir` is provided, single-language projects are written directly to that directory.
 
 #### Example: Generate a project with custom options
 ```bash
@@ -131,9 +131,19 @@ The project generated includes modules build scripts in Groovy
 Two projects will be generated using Kotlin DSL and Groovy
 
 ### `xdl` (experimental)
-The CLI accepts `--language xdl --type jvm` for validation only. Generation stops with a usage error before creating files while the XDL writer is under development. Use `kts` or `groovy` to generate a project today.
+Generate a Kotlin/JVM build with Declarative Gradle settings and module files, plus an included `build-logic` project containing the schema and Kotlin reaction. Start with JDK 23 and a fresh output directory.
 
-XDL selects Gradle `9.10.0-milestone-2` by default. An explicit `--gradle` takes precedence over the YAML `gradle` value, which takes precedence over the language default. Stable versions, Android features and Develocity are unavailable for XDL. The experimental wrapper cannot be selected for other languages.
+```bash
+./projectGenerator generate-project --type jvm --language xdl --modules 10 --layers 3 \
+  --generate-unit-test --output-dir ./projects_generated/xdl-demo
+cd ./projects_generated/xdl-demo
+./gradlew projects assemble test
+```
+
+- The experimental wrapper pins Gradle `9.10.0-milestone-2`. The CLI Gradle version overrides YAML, which overrides the format default. The library selects the same wrapper with `Language.XDL`.
+- The validated profile uses Kotlin and kotlin-test 2.5.0, JUnit 4.13.2 and a JDK 23 or 21 toolchain. For JDK 21 set `project.jdk` to `"21"` in your versions file. The JVM convention and XDL profile both use coroutines 1.7.3 and Vintage 5.10.1.
+- By default Spotlight is requested in `settings.gradle.xdl` and dependency analysis uses one root `build.gradle.kts`. To omit both optional plugins, pass a versions file containing `additionalSettingsPlugins: []` and `additionalBuildGradleRootPlugins: []` on separate lines.
+- Android, Develocity and custom plugins are unavailable in this profile. Use a fresh directory when switching formats or plugin profiles. Regenerate the build when updating the experimental wrapper so the schema, plugin and tooling match.
 
 #### Example
 ```kotlin
@@ -143,7 +153,7 @@ XDL selects Gradle `9.10.0-milestone-2` by default. An explicit `--gradle` takes
 ## `output-dir`
 Optional output directory for the generated project.
 
-- For `--language kts` and `--language groovy`, project files are written directly into the provided directory.
+- For `--language kts`, `--language groovy` and `--language xdl`, project files are written directly into the provided directory.
 - For `--language both`, two subdirectories are created inside the provided directory: `project_kts` and `project_groovy`.
 
 ##### Example

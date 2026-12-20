@@ -1,13 +1,45 @@
 package io.github.cdsap.projectgenerator.generator.xdl
 
 import io.github.cdsap.projectgenerator.ProjectNameMaps
-import io.github.cdsap.projectgenerator.generator.BuildFilesGenerator
+import io.github.cdsap.projectgenerator.generator.rootproject.BuildGradle
+import io.github.cdsap.projectgenerator.model.GenerationValidationException
 import io.github.cdsap.projectgenerator.model.LanguageAttributes
 import io.github.cdsap.projectgenerator.model.ProjectGraph
 import io.github.cdsap.projectgenerator.model.Versions
+import io.github.cdsap.projectgenerator.writer.XdlBuildDefinition
 import java.io.File
 
-internal class XdlJvmRenderer(private val nameMaps: ProjectNameMaps) : BuildFilesGenerator {
+internal class XdlJvmRenderer(private val nameMaps: ProjectNameMaps) : XdlBuildDefinition {
+    fun validate(nodes: List<ProjectGraph>, projectName: String, projectRootPath: String, versions: Versions) {
+        val root = File(projectRootPath)
+        val conflicts = listOf("settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.xdl")
+        val mixedRoot = versions.additionalBuildGradleRootPlugins.isNotEmpty() && root.resolve("settings.gradle.xdl").isFile
+        if (conflicts.any { root.resolve(it).exists() } || (!mixedRoot && root.resolve("build.gradle.kts").exists())) {
+            throw GenerationValidationException("Existing Gradle scripts conflict with XDL. Choose a new --output-dir.")
+        }
+        try {
+            segment(projectName)
+            val paths = nodes.map(::path)
+            require(paths.distinct().size == paths.size) { "XDL module paths must be unique." }
+        } catch (error: IllegalArgumentException) {
+            throw GenerationValidationException(error.message ?: "Invalid XDL project path.")
+        }
+    }
+
+    override fun writeRoot(
+        root: File,
+        nodes: List<ProjectGraph>,
+        versions: Versions,
+        projectName: String
+    ) {
+        writeSettings(root, nodes, versions, projectName)
+        XdlJvmPluginWriter.write(root, versions)
+        if (versions.additionalBuildGradleRootPlugins.isNotEmpty()) {
+            val plugins = BuildGradle().additionalBuildGradlePlugins(versions).trim().prependIndent("    ")
+            root.resolve("build.gradle.kts").writeText("plugins {\n$plugins\n}\n")
+        }
+    }
+
     fun writeSettings(root: File, nodes: List<ProjectGraph>, versions: Versions, projectName: String) {
         val javaVersion = versions.project.jdk.toInt()
         val content = buildString {
