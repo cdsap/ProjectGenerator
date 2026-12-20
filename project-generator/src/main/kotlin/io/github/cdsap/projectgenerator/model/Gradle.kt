@@ -47,9 +47,7 @@ data class Gradle(val version: String) {
 
         fun fromXdlValue(value: String): Gradle = supportedXdl().firstOrNull {
             it.version == value || it.cliValue.equals(value, ignoreCase = true)
-        } ?: throw IllegalArgumentException(
-            "Unknown XDL Gradle version: $value. Supported versions: ${supportedXdl().joinToString { it.version }}"
-        )
+        } ?: throw unsupportedXdlGradle(value)
 
         fun latest(): Gradle = supported().first()
 

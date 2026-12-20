@@ -10,8 +10,8 @@ import com.fasterxml.jackson.module.kotlin.KotlinModule
 import io.github.cdsap.projectgenerator.model.AdditionalPlugin
 import io.github.cdsap.projectgenerator.model.Android
 import io.github.cdsap.projectgenerator.model.DependencyInjection
-import io.github.cdsap.projectgenerator.model.Gradle
 import io.github.cdsap.projectgenerator.model.Kotlin
+import io.github.cdsap.projectgenerator.model.Language
 import io.github.cdsap.projectgenerator.model.Project
 import io.github.cdsap.projectgenerator.model.Testing
 import io.github.cdsap.projectgenerator.model.VersionsFile
@@ -28,20 +28,20 @@ object VersionsParser {
     /**
      * Reads a YAML file and parses it into [VersionsFile].
      */
-    fun fromFile(file: File): VersionsFile = parse(file.readText())
+    fun fromFile(file: File, cliGradle: String? = null, language: Language = Language.KTS): VersionsFile =
+        parse(file.readText(), cliGradle, language)
 
     /**
      * Parses YAML content into [VersionsFile].
      * [VersionsFile] keeps plugin list fields nullable so omitted YAML keys can resolve to empty lists
      * instead of inheriting the runtime defaults from [io.github.cdsap.projectgenerator.model.Versions].
      */
-    fun parse(yaml: String): VersionsFile {
+    fun parse(yaml: String, cliGradle: String? = null, language: Language = Language.KTS): VersionsFile {
         val tree = mapper.readTree(yaml)
-        normalizeGradleVersion(tree)
         normalizeProjectDefaults(tree)
         val payload = mapper.treeToValue(tree, VersionsFilePayload::class.java)
         return VersionsFile(
-            gradle = payload.gradle?.let(Gradle::fromValue),
+            gradle = if (cliGradle == null) payload.gradle?.let { VersionsResolver.parseGradle(it, language) } else null,
             kotlin = payload.kotlin,
             android = payload.android,
             testing = payload.testing,
@@ -50,15 +50,6 @@ object VersionsParser {
             additionalBuildGradleRootPlugins = payload.additionalBuildGradleRootPlugins,
             additionalSettingsPlugins = payload.additionalSettingsPlugins
         )
-    }
-
-    private fun normalizeGradleVersion(tree: com.fasterxml.jackson.databind.JsonNode) {
-        if (tree !is ObjectNode) return
-        val gradleNode = tree.get("gradle") ?: return
-        if (!gradleNode.isTextual) return
-
-        val normalized = Gradle.fromValue(gradleNode.asText()).version
-        tree.put("gradle", normalized)
     }
 
     private fun normalizeProjectDefaults(tree: com.fasterxml.jackson.databind.JsonNode) {

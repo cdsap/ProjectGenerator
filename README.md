@@ -48,7 +48,7 @@ Then, you can use the versions.yaml in the `generate-project` command:
 - `--shape`: triangle, rhombus, flat, rectangle, middle_bottleneck, inverse_triangle (default: rectangle)
 - `--modules` (required): Number of modules to create
 - `--layers`: Number of layers (default: 5)
-- `--language`: kts (default), groovy, both
+- `--language`: kts (default), groovy, both, xdl (experimental validation only)
 - `--type`: android (default), jvm
 - `--di`: hilt (default), metro, none
 - `--classes-module`: Number of classes per module (minimum/default: 10)
@@ -129,6 +129,11 @@ The project generated includes modules build scripts in Kotlin DSL
 The project generated includes modules build scripts in Groovy
 ### `both`
 Two projects will be generated using Kotlin DSL and Groovy
+
+### `xdl` (experimental)
+The CLI accepts `--language xdl --type jvm` for validation only. Generation stops with a usage error before creating files while the XDL writer is under development. Use `kts` or `groovy` to generate a project today.
+
+XDL selects Gradle `9.10.0-milestone-2` by default. An explicit `--gradle` takes precedence over the YAML `gradle` value, which takes precedence over the language default. Stable versions, Android features and Develocity are unavailable for XDL. The experimental wrapper cannot be selected for other languages.
 
 #### Example
 ```kotlin

@@ -9,6 +9,7 @@ import io.github.cdsap.projectgenerator.model.TypeOfStringResources
 import io.github.cdsap.projectgenerator.model.TypeProjectRequested
 import io.github.cdsap.projectgenerator.model.Versions
 import io.github.cdsap.projectgenerator.model.VersionsFile
+import io.github.cdsap.projectgenerator.model.validateGeneration
 import io.github.cdsap.projectgenerator.writer.GradleWrapper
 
 data class GenerateProjectOptions(
@@ -61,11 +62,6 @@ data class GenerateProjectRequest(
 
     companion object {
         fun resolve(options: GenerateProjectOptions): GenerateProjectRequest {
-            validateAndroidOnlyFeatures(
-                typeOfProjectRequested = options.typeOfProjectRequested,
-                roomDatabase = options.versionsOverrides.roomDatabase,
-                kotlinMultiplatformLibrary = options.versionsOverrides.kotlinMultiplatformLibrary
-            )
             val resolvedProjectName = resolveProjectName(
                 options.projectName,
                 options.typeOfProjectRequested,
@@ -85,7 +81,7 @@ data class GenerateProjectRequest(
                 typeOfStringResources = options.typeOfStringResources,
                 layers = options.layers,
                 generateUnitTest = options.generateUnitTest,
-                gradle = VersionsResolver.resolveGradle(options.cliGradle, options.versionsFile),
+                gradle = VersionsResolver.resolveGradle(options.cliGradle, options.versionsFile, options.language),
                 projectRootPath = ProjectOutputPathResolver.defaultRootPath(
                     options.outputDir,
                     options.language,
@@ -96,27 +92,10 @@ data class GenerateProjectRequest(
                     options.versionsOverrides.develocityUrl
                 ),
                 projectName = resolvedProjectName
-            )
+            ).also {
+                validateGeneration(it.language, it.typeOfProjectRequested, it.gradle, it.versions, it.develocity)
+            }
         }
-    }
-}
-
-internal class GenerateProjectRequestValidationException(
-    message: String
-) : RuntimeException(message)
-
-internal fun validateAndroidOnlyFeatures(
-    typeOfProjectRequested: TypeProjectRequested,
-    roomDatabase: Boolean,
-    kotlinMultiplatformLibrary: Boolean
-) {
-    if (typeOfProjectRequested != TypeProjectRequested.ANDROID && roomDatabase) {
-        throw GenerateProjectRequestValidationException("--room-database is only available when --type android.")
-    }
-    if (typeOfProjectRequested != TypeProjectRequested.ANDROID && kotlinMultiplatformLibrary) {
-        throw GenerateProjectRequestValidationException(
-            "--android-kotlin-multiplatform-library is only available when --type android."
-        )
     }
 }
 
