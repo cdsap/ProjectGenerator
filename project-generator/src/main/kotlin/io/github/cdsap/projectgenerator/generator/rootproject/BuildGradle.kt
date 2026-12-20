@@ -23,7 +23,7 @@ class BuildGradle {
 
     fun getJvm(versions: Versions) = """
         plugins {
-            kotlin("jvm") version("${versions.kotlin.kgp}") apply false
+            id("org.jetbrains.kotlin.jvm") version "${versions.kotlin.kgp}" apply false
             ${additionalBuildGradlePlugins(versions)}
         }
         """.trimIndent()
