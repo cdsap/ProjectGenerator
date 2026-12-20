@@ -2,9 +2,12 @@ package io.github.cdsap.projectgenerator
 
 import io.github.cdsap.projectgenerator.generator.xdl.XdlJvmRenderer
 import io.github.cdsap.projectgenerator.model.*
+import io.github.cdsap.projectgenerator.writer.FixtureManifest
 import io.github.cdsap.projectgenerator.writer.GradleWrapper
 import io.github.cdsap.projectgenerator.writer.GraphWriter
 import io.github.cdsap.projectgenerator.writer.ProjectWriter
+import io.github.cdsap.projectgenerator.writer.isXdl
+import java.io.File
 
 class ProjectGenerator(
     private val modules: Int,
@@ -45,12 +48,21 @@ class ProjectGenerator(
             layerNames = layerNames,
             moduleNameParts = moduleNameParts
         )
-        val xdl = if (language == Language.XDL) {
-            XdlJvmRenderer(nameMaps).also { it.validate(nodes, projectName, projectRootPath, versions) }
+        val projectLanguageAttributes = ProjectLayout.languageAttributes(projectRootPath, language)
+        if (language == Language.ALL) {
+            for (output in projectLanguageAttributes) {
+                val dir = File(output.projectName)
+                if (dir.exists() && dir.list()?.isEmpty() != true) {
+                    throw GenerationValidationException("Matched fixtures require empty output directories. Choose a new --output-dir.")
+                }
+            }
+        }
+        val xdl = if (language.includesXdl) {
+            val xdlRoot = projectLanguageAttributes.single { it.isXdl }.projectName
+            XdlJvmRenderer(nameMaps).also { it.validate(nodes, projectName, xdlRoot, versions) }
         } else null
         NameMappings.configure(nameMaps)
 
-        val projectLanguageAttributes = ProjectLayout.languageAttributes(projectRootPath, language)
         ProjectWriter(
             nodes,
             projectLanguageAttributes,
@@ -66,6 +78,9 @@ class ProjectGenerator(
         projectLanguageAttributes.forEach { attributes ->
             GraphWriter(nodes, attributes.projectName, nameMaps).write()
         }
-        println("Project created in ${projectLanguageAttributes.first().projectName}")
+        if (language == Language.ALL) {
+            FixtureManifest.write(projectLanguageAttributes, nodes, nameMaps, modules, shape, versions, gradle.gradle)
+        }
+        println("Project created in ${if (language == Language.ALL) projectRootPath else projectLanguageAttributes.first().projectName}")
     }
 }

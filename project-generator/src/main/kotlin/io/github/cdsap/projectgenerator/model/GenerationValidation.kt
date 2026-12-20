@@ -14,7 +14,7 @@ fun validateGeneration(
     versions: Versions,
     develocity: Boolean
 ) {
-    if (language == Language.XDL) {
+    if (language.includesXdl) {
         if (type != TypeProjectRequested.JVM) {
             throw GenerationValidationException("XDL supports JVM only. Use --type jvm or --language kts.")
         }

@@ -51,7 +51,7 @@ object VersionsResolver {
 
     internal fun parseGradle(value: String, language: Language): Gradle {
         if (Gradle.isSupportedValue(value)) return Gradle.fromValue(value)
-        if (language == Language.XDL) return Gradle.fromXdlValue(value)
+        if (language.includesXdl) return Gradle.fromXdlValue(value)
         throw GenerationValidationException(
             "Unknown Gradle version: $value. Supported versions: ${Gradle.supportedDisplayValues()}. " +
                 "Experimental versions require --language xdl."

@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -37,6 +38,9 @@ abstract class ModulesWrite<MODULE_DEF, DICT>(
             val generator = if (lang.isXdl) requireNotNull(xdl) { "XDL build definition is required." } else buildFilesGenerator
             lang to generator
         }
+        // JVM sources contain generation-time values. Materialize them only once for comparisons.
+        val shared = languages.size > 1 && languages.any { it.isXdl }
+        val plans = if (shared && generateUnitTest) ConcurrentHashMap<String, MODULE_DEF>() else null
         val classesDictionary = ConcurrentHashMap<String, CopyOnWriteArrayList<DICT>>()
 
         val groupedByLayer = nodes.groupBy { it.layer }.toSortedMap()
@@ -48,9 +52,12 @@ abstract class ModulesWrite<MODULE_DEF, DICT>(
                     val moduleDefinition = classPlanner.planModuleClasses(module)
                     classGenerator.obtainClassesGenerated(moduleDefinition, classesDictionary)
 
+                    plans?.put(module.id, moduleDefinition)
                     outputs.forEach { (lang, generator) ->
                         createModuleStructure(module, lang)
-                        classGenerator.generate(moduleDefinition, lang.projectName, classesDictionary)
+                        if (!shared || lang == languages.first()) {
+                            classGenerator.generate(moduleDefinition, lang.projectName, classesDictionary)
+                        }
                         generator.generateBuildFiles(module, lang, generateUnitTest)
                         resourceGeneratorA?.generate(module, lang, resources!!, classesDictionary)
                     }
@@ -64,13 +71,22 @@ abstract class ModulesWrite<MODULE_DEF, DICT>(
             for ((_, layerNodes) in groupedByLayer) {
                 val testJobs = layerNodes.map { module ->
                     async(Dispatchers.Default) {
-                        val plan = classPlanner.planModuleClasses(module)
+                        val plan = plans?.remove(module.id) ?: classPlanner.planModuleClasses(module)
                         languages.forEach { lang ->
+                            if (shared && lang != languages.first()) return@forEach
                             testGenerator.generate(plan, lang.projectName, classesDictionary)
                         }
                     }
                 }
                 testJobs.awaitAll()
+            }
+        }
+        if (shared) {
+            for (node in nodes) {
+                val source = node.sourcePath(nameMaps)
+                for (target in languages.drop(1)) {
+                    File(languages.first().projectName, source).copyRecursively(File(target.projectName, source))
+                }
             }
         }
     }
