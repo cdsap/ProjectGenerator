@@ -1,0 +1,20 @@
+package com.logic.xdl
+
+trait JvmDefaults {
+  javaVersion: Int
+  coroutines: String = "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3"
+  junit: String = "junit:junit:4.13.2"
+  kotlinTest: String = "org.jetbrains.kotlin:kotlin-test:@kotlinTest@"
+  coroutinesTest: String = "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3"
+  vintageEngine: String = "org.junit.vintage:junit-vintage-engine:5.10.1"
+}
+
+root JvmModule with JvmDefaults {
+  jvmModule {
+    projects: [ProjectDependency]?
+  }
+}
+
+record ProjectDependency {
+  project: String
+}

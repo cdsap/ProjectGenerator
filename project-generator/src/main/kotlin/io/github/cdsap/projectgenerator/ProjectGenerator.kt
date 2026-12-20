@@ -1,5 +1,6 @@
 package io.github.cdsap.projectgenerator
 
+import io.github.cdsap.projectgenerator.generator.xdl.XdlJvmRenderer
 import io.github.cdsap.projectgenerator.model.*
 import io.github.cdsap.projectgenerator.writer.GradleWrapper
 import io.github.cdsap.projectgenerator.writer.GraphWriter
@@ -25,9 +26,6 @@ class ProjectGenerator(
 
     fun write() {
         validateGeneration(language, typeOfProjectRequested, gradle.gradle, versions, develocity)
-        if (language == Language.XDL) {
-            throw GenerationValidationException("XDL generation is not available yet. Use --language kts or groovy.")
-        }
 
         println("Creating project $projectName in $projectRootPath")
         println("Calculating layer Distribution")
@@ -47,6 +45,9 @@ class ProjectGenerator(
             layerNames = layerNames,
             moduleNameParts = moduleNameParts
         )
+        val xdl = if (language == Language.XDL) {
+            XdlJvmRenderer(nameMaps).also { it.validate(nodes, projectName, projectRootPath, versions) }
+        } else null
         NameMappings.configure(nameMaps)
 
         val projectLanguageAttributes = ProjectLayout.languageAttributes(projectRootPath, language)
@@ -61,7 +62,7 @@ class ProjectGenerator(
             develocity,
             projectName,
             nameMaps
-        ).write()
+        ).write(xdl)
         projectLanguageAttributes.forEach { attributes ->
             GraphWriter(nodes, attributes.projectName, nameMaps).write()
         }

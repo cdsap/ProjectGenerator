@@ -30,7 +30,13 @@ abstract class ModulesWrite<MODULE_DEF, DICT>(
     private val nameMaps: ProjectNameMaps,
     private val sourceSetLayout: ModuleSourceSetLayout = JvmModuleSourceSetLayout
 ) {
-    suspend fun write() = coroutineScope {
+    suspend fun write() = write(null)
+
+    internal suspend fun write(xdl: XdlBuildDefinition?) = coroutineScope {
+        val outputs = languages.map { lang ->
+            val generator = if (lang.isXdl) requireNotNull(xdl) { "XDL build definition is required." } else buildFilesGenerator
+            lang to generator
+        }
         val classesDictionary = ConcurrentHashMap<String, CopyOnWriteArrayList<DICT>>()
 
         val groupedByLayer = nodes.groupBy { it.layer }.toSortedMap()
@@ -42,10 +48,10 @@ abstract class ModulesWrite<MODULE_DEF, DICT>(
                     val moduleDefinition = classPlanner.planModuleClasses(module)
                     classGenerator.obtainClassesGenerated(moduleDefinition, classesDictionary)
 
-                    languages.forEach { lang ->
+                    outputs.forEach { (lang, generator) ->
                         createModuleStructure(module, lang)
                         classGenerator.generate(moduleDefinition, lang.projectName, classesDictionary)
-                        buildFilesGenerator.generateBuildFiles(module, lang, generateUnitTest)
+                        generator.generateBuildFiles(module, lang, generateUnitTest)
                         resourceGeneratorA?.generate(module, lang, resources!!, classesDictionary)
                     }
                 }
