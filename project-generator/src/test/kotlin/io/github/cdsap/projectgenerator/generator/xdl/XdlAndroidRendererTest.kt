@@ -11,33 +11,35 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-class XdlAndroidRendererTest {
-    private val versions = Versions(
+internal object AndroidXdlFixture {
+    val versions = Versions(
         di = DependencyInjection.NONE,
         project = Project(jdk = "21"),
         additionalBuildGradleRootPlugins = emptyList(),
         additionalSettingsPlugins = emptyList()
     )
     private val leaf = ProjectGraph("module_0_1", 0, emptyList(), TypeProject.ANDROID_LIB, 10)
-    private val mid = ProjectGraph("module_1_1", 1, listOf(leaf), TypeProject.ANDROID_LIB, 10)
-    private val top = ProjectGraph("module_2_1", 2, listOf(mid), TypeProject.ANDROID_LIB, 10)
-    private val app = ProjectGraph("module_3_1", 3, listOf(top), TypeProject.ANDROID_APP, 10)
+    private val mid = ProjectGraph("module_1_2", 1, listOf(leaf), TypeProject.ANDROID_LIB, 10)
+    private val top = ProjectGraph("module_2_3", 2, listOf(mid), TypeProject.ANDROID_LIB, 10)
+    private val app = ProjectGraph("module_3_4", 3, listOf(top), TypeProject.ANDROID_APP, 10)
     private val nodes = listOf(leaf, mid, top, app)
     private val names = ProjectNameMaps(
         mapOf(0 to "core", 1 to "model", 2 to "feature", 3 to "application"),
         mapOf(leaf.id to "base", mid.id to "data", top.id to "screen", app.id to "app")
     )
 
-    private fun write(root: File, profile: Versions) {
+    fun write(root: File, profile: Versions = versions) {
         ProjectWriter(
             nodes, ProjectLayout.languageAttributes(root.path, Language.XDL), profile, TypeProjectRequested.ANDROID,
             TypeOfStringResources.NORMAL, true, GradleWrapper(Language.XDL.defaultGradle()), false, "sample", names
         ).write(XdlAndroidRenderer(names))
     }
+}
 
+class XdlAndroidRendererTest {
     @Test
     fun `app and library reuse Android sources and preserve project scopes`(@TempDir root: File) {
-        write(root, versions)
+        AndroidXdlFixture.write(root)
         val app = root.resolve("application/app/build.gradle.xdl").readText()
         assertTrue(app.contains("""applicationId "com.awesomeapp.app""""))
         assertFalse(app.contains("testProjects"))
@@ -47,7 +49,7 @@ class XdlAndroidRendererTest {
         assertTrue(root.resolve("application/app/src/main/AndroidManifest.xml").isFile)
         assertTrue(root.resolve("feature/screen/src/test").walk().any { it.extension == "kt" })
         val settings = root.resolve("settings.gradle.xdl").readText()
-        assertTrue(settings.contains("androidx.compose:compose-bom:${versions.android.composeBom}"))
+        assertTrue(settings.contains("androidx.compose:compose-bom:${AndroidXdlFixture.versions.android.composeBom}"))
         assertTrue(settings.substringBefore("plugins [").contains("https://dl.google.com/dl/android/maven2/"))
         assertTrue(settings.contains("minorApi 1"))
         assertTrue(root.resolve("build-logic/build.gradle.xdl").readText().contains("com.android.tools.build:gradle:9.5.3"))
@@ -56,6 +58,7 @@ class XdlAndroidRendererTest {
 
     @Test
     fun `unsupported profiles fail before writing`(@TempDir root: File) {
+        val versions = AndroidXdlFixture.versions
         listOf(
             versions.copy(di = DependencyInjection.HILT),
             versions.copy(di = DependencyInjection.METRO),
@@ -63,7 +66,7 @@ class XdlAndroidRendererTest {
             versions.copy(android = versions.android.copy(kotlinMultiplatformLibrary = true)),
             versions.copy(android = versions.android.copy(agp = "8.13.0"))
         ).forEach {
-            assertThrows<GenerationValidationException> { write(root, it) }
+            assertThrows<GenerationValidationException> { AndroidXdlFixture.write(root, it) }
         }
         assertTrue(root.listFiles().orEmpty().isEmpty())
     }
