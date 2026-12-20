@@ -48,7 +48,7 @@ class TestGeneratorAndroidTest {
     @Test
     fun `viewmodel test references its declared repository and repository dependencies`() {
         val moduleDefinition = ModuleClassDefinitionAndroid(
-            moduleId = "module_23_1",
+            moduleId = "analytics",
             layer = 23,
             moduleNumber = 23,
             classes = listOf(
@@ -56,25 +56,45 @@ class TestGeneratorAndroidTest {
                     type = ClassTypeAndroid.VIEWMODEL,
                     index = 1,
                     dependencies = mutableListOf(
-                        ClassDependencyAndroid(ClassTypeAndroid.REPOSITORY, "module_12_1")
+                        ClassDependencyAndroid(ClassTypeAndroid.REPOSITORY, "order-history"),
+                        ClassDependencyAndroid(ClassTypeAndroid.REPOSITORY, "analytics")
                     )
                 )
             )
         )
         val classesDictionary = mutableMapOf(
-            "module_12_1" to CopyOnWriteArrayList(
+            "analytics" to CopyOnWriteArrayList(
+                listOf(
+                    GenerateDictionaryAndroid(
+                        "Repository23_5",
+                        ClassTypeAndroid.REPOSITORY,
+                        5,
+                        listOf(ClassDependencyAndroid(ClassTypeAndroid.MODEL, "profile"))
+                    )
+                )
+            ),
+            "order-history" to CopyOnWriteArrayList(
                 listOf(
                     GenerateDictionaryAndroid("UnrelatedApi12_4", ClassTypeAndroid.API, 4, emptyList()),
                     GenerateDictionaryAndroid(
                         "Repository12_5",
                         ClassTypeAndroid.REPOSITORY,
                         5,
-                        listOf(ClassDependencyAndroid(ClassTypeAndroid.MODEL, "module_8_1"))
+                        listOf(
+                            ClassDependencyAndroid(ClassTypeAndroid.API, "profile"),
+                            ClassDependencyAndroid(ClassTypeAndroid.API, "identity")
+                        )
                     )
                 )
             ),
-            "module_8_1" to CopyOnWriteArrayList(
-                listOf(GenerateDictionaryAndroid("Model8_6", ClassTypeAndroid.MODEL, 6, emptyList()))
+            "profile" to CopyOnWriteArrayList(
+                listOf(
+                    GenerateDictionaryAndroid("Model8_5", ClassTypeAndroid.MODEL, 5, emptyList()),
+                    GenerateDictionaryAndroid("Api8_6", ClassTypeAndroid.API, 6, emptyList())
+                )
+            ),
+            "identity" to CopyOnWriteArrayList(
+                listOf(GenerateDictionaryAndroid("Api4_6", ClassTypeAndroid.API, 6, emptyList()))
             )
         )
 
@@ -82,11 +102,13 @@ class TestGeneratorAndroidTest {
 
         val testFile = File(
             tempDir,
-            "${NameMappings.layerName(23)}/module_23_1/src/test/kotlin/com/awesomeapp/module_23_1/Viewmodel23_1Test.kt"
+            "${NameMappings.layerName(23)}/analytics/src/test/kotlin/com/awesomeapp/analytics/Viewmodel23_1Test.kt"
         )
         val content = testFile.readText()
+        assertTrue(content.contains("import com.awesomeapp.orderhistory.Repository12_5"))
         assertTrue(content.contains("private lateinit var repository0: Repository12_5"))
-        assertTrue(content.contains("repository0 = Repository12_5(com.awesomeapp.module_8_1.Model8_6())"))
-        assertTrue(content.contains("viewModel = Viewmodel23_1("))
+        assertTrue(content.contains("repository0 = Repository12_5(com.awesomeapp.profile.Api8_6(), com.awesomeapp.identity.Api4_6())"))
+        assertTrue(content.contains("repository1 = Repository23_5(com.awesomeapp.profile.Model8_5())"))
+        assertTrue(content.filterNot { it.isWhitespace() }.contains("viewModel=Viewmodel23_1(repository0,repository1)"))
     }
 }
