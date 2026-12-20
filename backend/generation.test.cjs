@@ -1,4 +1,5 @@
 const { test } = require('node:test');
+const { setTimeout: delay } = require('node:timers/promises');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -87,6 +88,11 @@ test('downloaded XDL ZIP builds and uploaded configuration stays out of the arch
     assert.equal(res.status, 200);
     await fs.writeFile(path.join(base, 'out.zip'), Buffer.from(await res.arrayBuffer()));
     await execFile('unzip', ['-q', 'out.zip', '-d', 'project'], { cwd: base });
+    // The client can receive the last byte before the server finishes removing the workspace.
+    for (let attempt = 0; attempt < 100; attempt++) {
+        if ((await fs.readdir(work)).length === 0) break;
+        await delay(50);
+    }
     assert.deepEqual(await fs.readdir(work), []);
     const cwd = path.join(base, 'project');
     await fs.access(path.join(cwd, 'settings.gradle.xdl'));
