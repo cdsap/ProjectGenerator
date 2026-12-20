@@ -26,6 +26,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '${{ matrix.java }}'
+      - name: Verify experimental Gradle wrapper
+        run: ./scripts/check_xdl_spike.sh --wrapper-only
       - name: Build project
         run: |
           ./gradlew cli:fatBinary

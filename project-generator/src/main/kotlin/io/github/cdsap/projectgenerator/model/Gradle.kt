@@ -9,16 +9,20 @@ data class Gradle(val version: String) {
         get() = cliValue.uppercase()
 
     val resourceZipName: String
-        get() = "${cliValue.lowercase()}.zip"
+        get() {
+            val name = "${cliValue.lowercase()}.zip"
+            return if (this in supportedXdl()) "xdl/$name" else name
+        }
 
     companion object {
-        private const val SUPPORTED_VERSIONS_RESOURCE = "supported-gradle-versions.txt"
+        private val supportedVersions by lazy { loadVersions("supported-gradle-versions.txt") }
+        private val xdlVersions by lazy { loadVersions("supported-xdl-gradle-versions.txt") }
 
-        private val supportedVersions: List<Gradle> by lazy {
-            val stream = requireNotNull(Gradle::class.java.classLoader.getResourceAsStream(SUPPORTED_VERSIONS_RESOURCE)) {
-                "Missing resource: $SUPPORTED_VERSIONS_RESOURCE"
+        private fun loadVersions(resource: String): List<Gradle> {
+            val stream = requireNotNull(Gradle::class.java.classLoader.getResourceAsStream(resource)) {
+                "Missing resource: $resource"
             }
-            stream.bufferedReader().useLines { lines ->
+            return stream.bufferedReader().useLines { lines ->
                 lines
                     .map(String::trim)
                     .filter { it.isNotEmpty() && !it.startsWith("#") }
@@ -38,6 +42,14 @@ data class Gradle(val version: String) {
         }
 
         fun supported(): List<Gradle> = supportedVersions
+
+        fun supportedXdl(): List<Gradle> = xdlVersions
+
+        fun fromXdlValue(value: String): Gradle = supportedXdl().firstOrNull {
+            it.version == value || it.cliValue.equals(value, ignoreCase = true)
+        } ?: throw IllegalArgumentException(
+            "Unknown XDL Gradle version: $value. Supported versions: ${supportedXdl().joinToString { it.version }}"
+        )
 
         fun latest(): Gradle = supported().first()
 

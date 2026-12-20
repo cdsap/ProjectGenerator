@@ -17,6 +17,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - run: ./scripts/test_xdl_wrapper_pruning.sh
       - run: ./scripts/check_xdl_spike.sh
 
   unit-tests:
