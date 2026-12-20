@@ -1,17 +1,9 @@
 package io.github.cdsap.projectgenerator.cli
 
 import io.github.cdsap.projectgenerator.model.Language
+import io.github.cdsap.projectgenerator.model.ProjectLayout
 
 object ProjectOutputPathResolver {
-    fun defaultRootPath(outputDir: String?, language: Language, projectName: String): String {
-        return if (outputDir != null) {
-            outputDir
-        } else {
-            when (language) {
-                Language.KTS -> "projects_generated/$projectName/project_kts"
-                Language.GROOVY -> "projects_generated/$projectName/project_groovy"
-                Language.BOTH -> "projects_generated/$projectName"
-            }
-        }
-    }
+    fun defaultRootPath(outputDir: String?, language: Language, projectName: String): String =
+        outputDir ?: ProjectLayout.defaultRootPath(projectName, language)
 }

@@ -5,6 +5,7 @@ import com.github.ajalt.clikt.core.parse
 import io.github.cdsap.projectgenerator.model.ClassesPerModule
 import io.github.cdsap.projectgenerator.model.ClassesPerModuleType
 import io.github.cdsap.projectgenerator.model.DependencyInjection
+import io.github.cdsap.projectgenerator.model.GenerationValidationException
 import io.github.cdsap.projectgenerator.model.Gradle
 import io.github.cdsap.projectgenerator.model.Language
 import io.github.cdsap.projectgenerator.model.Shape
@@ -51,7 +52,7 @@ class GenerateProjectsCliTest {
 
     @Test
     fun `resolve rejects room database for jvm type`() {
-        val error = assertThrows<GenerateProjectRequestValidationException> {
+        val error = assertThrows<GenerationValidationException> {
             GenerateProjectRequest.resolve(
                 options(
                     typeOfProjectRequested = TypeProjectRequested.JVM,
@@ -69,7 +70,7 @@ class GenerateProjectsCliTest {
 
     @Test
     fun `resolve rejects android kotlin multiplatform library for jvm type`() {
-        val error = assertThrows<GenerateProjectRequestValidationException> {
+        val error = assertThrows<GenerationValidationException> {
             GenerateProjectRequest.resolve(
                 options(
                     typeOfProjectRequested = TypeProjectRequested.JVM,
@@ -225,6 +226,23 @@ class GenerateProjectsCliTest {
         return GenerateProjectRequest.resolve(
             options(language = language, outputDir = outputDir, projectName = projectName)
         )
+    }
+
+    @Test
+    fun `XDL request honors explicit output and resolved Gradle overrides`() {
+        val defaults = options(language = Language.XDL, projectName = "demo")
+        val request = GenerateProjectRequest.resolve(defaults)
+        assertEquals("projects_generated/demo/project_xdl", request.projectRootPath)
+        assertEquals(Gradle.supportedXdl().first(), request.gradle)
+        val explicit = GenerateProjectRequest.resolve(
+            defaults.copy(
+                cliGradle = request.gradle.cliValue,
+                versionsFile = VersionsFile(gradle = Gradle.latest()),
+                outputDir = "custom"
+            )
+        )
+        assertEquals("custom", explicit.projectRootPath)
+        assertEquals(request.gradle, explicit.gradle)
     }
 
     private fun options(

@@ -1,7 +1,9 @@
 package io.github.cdsap.projectgenerator.cli
 
 import io.github.cdsap.projectgenerator.model.DependencyInjection
+import io.github.cdsap.projectgenerator.model.GenerationValidationException
 import io.github.cdsap.projectgenerator.model.Gradle
+import io.github.cdsap.projectgenerator.model.Language
 import io.github.cdsap.projectgenerator.model.Versions
 import io.github.cdsap.projectgenerator.model.VersionsFile
 
@@ -39,9 +41,20 @@ object VersionsResolver {
         return overrides.applyTo(base)
     }
 
-    fun resolveGradle(cliGradle: String?, fileVersions: VersionsFile?): Gradle {
-        return cliGradle?.let(Gradle::fromValue)
-            ?: fileVersions?.gradle
-            ?: Gradle.latest()
+    fun resolveGradle(
+        cliGradle: String?,
+        fileVersions: VersionsFile?,
+        language: Language = Language.KTS
+    ): Gradle = cliGradle?.let { parseGradle(it, language) }
+        ?: fileVersions?.gradle
+        ?: language.defaultGradle()
+
+    internal fun parseGradle(value: String, language: Language): Gradle {
+        if (Gradle.isSupportedValue(value)) return Gradle.fromValue(value)
+        if (language == Language.XDL) return Gradle.fromXdlValue(value)
+        throw GenerationValidationException(
+            "Unknown Gradle version: $value. Supported versions: ${Gradle.supportedDisplayValues()}. " +
+                "Experimental versions require --language xdl."
+        )
     }
 }

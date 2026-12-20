@@ -15,8 +15,8 @@ class ProjectGenerator(
     private val typeOfStringResources: TypeOfStringResources = TypeOfStringResources.NORMAL,
     private val layers: Int,
     private val generateUnitTest: Boolean = false,
-    private val gradle: GradleWrapper = GradleWrapper(Gradle.latest()),
-    private val projectRootPath: String = "projects_generated/generated_project/project_kts",
+    private val gradle: GradleWrapper = GradleWrapper(language.defaultGradle()),
+    private val projectRootPath: String = ProjectLayout.defaultRootPath("generated_project", language),
     private val develocity: Boolean = false,
     private val layerNames: List<String> = DefaultNames.layerNames,
     private val moduleNameParts: List<String> = DefaultNames.moduleNames,
@@ -24,6 +24,10 @@ class ProjectGenerator(
 ) {
 
     fun write() {
+        validateGeneration(language, typeOfProjectRequested, gradle.gradle, versions, develocity)
+        if (language == Language.XDL) {
+            throw GenerationValidationException("XDL generation is not available yet. Use --language kts or groovy.")
+        }
 
         println("Creating project $projectName in $projectRootPath")
         println("Calculating layer Distribution")

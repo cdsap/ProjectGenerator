@@ -26,7 +26,7 @@ class GenerateProjects : CliktCommand(name = "generate-project") {
         "rhombus", "triangle", "flat",
         "rectangle", "middle_bottleneck", "inverse_triangle"
     ).default("rectangle")
-    private val language: String by option().choice("kts", "groovy", "both").default("kts")
+    private val language: String by option().choice("kts", "groovy", "both", "xdl").default("kts")
     private val modules by option().int().required()
         .check("max number of projects 4000") { it in (layers + 1)..4000 }
     private val type by option().choice("android", "jvm").default("android")
@@ -40,12 +40,6 @@ class GenerateProjects : CliktCommand(name = "generate-project") {
     private val layers by option().int().default(5)
     private val generateUnitTest by option().flag(default = false)
     private val gradle: String? by option()
-        .convert {
-            if (!Gradle.isSupportedValue(it)) {
-                fail("Unknown Gradle version: $it. Supported versions: ${Gradle.supportedDisplayValues()}")
-            }
-            it
-        }
     private val develocity by option().flag(default = false)
     private val versionsFile by option().file()
     private val outputDir by option("--output-dir")
@@ -58,11 +52,12 @@ class GenerateProjects : CliktCommand(name = "generate-project") {
 
     override fun run() {
         try {
+            val format = Language.valueOf(language.uppercase())
             GenerateProjectRequest.resolve(
                 GenerateProjectOptions(
                     modules = modules,
                     shape = Shape.valueOf(shape.uppercase()),
-                    language = Language.valueOf(language.uppercase()),
+                    language = format,
                     typeOfProjectRequested = TypeProjectRequested.valueOf(type.uppercase()),
                     classesPerModule = ClassesPerModule(
                         ClassesPerModuleType.valueOf(classesModuleType.uppercase()),
@@ -73,7 +68,7 @@ class GenerateProjects : CliktCommand(name = "generate-project") {
                     generateUnitTest = generateUnitTest,
                     cliGradle = gradle,
                     develocityFlag = develocity,
-                    versionsFile = versionsFile?.let(VersionsParser::fromFile),
+                    versionsFile = versionsFile?.let { VersionsParser.fromFile(it, gradle, format) },
                     outputDir = outputDir,
                     projectName = projectName,
                     versionsOverrides = VersionsOverrides(
@@ -84,7 +79,7 @@ class GenerateProjects : CliktCommand(name = "generate-project") {
                     )
                 )
             ).toProjectGenerator().write()
-        } catch (e: GenerateProjectRequestValidationException) {
+        } catch (e: GenerationValidationException) {
             throw UsageError(e.message ?: "Invalid generate-project request.")
         }
     }
