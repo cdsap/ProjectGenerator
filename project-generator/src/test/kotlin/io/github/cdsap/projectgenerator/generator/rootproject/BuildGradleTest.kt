@@ -11,6 +11,14 @@ import org.junit.jupiter.api.Test
 
 class BuildGradleTest {
     @Test
+    fun `jvm root declares the configured kotlin plugin using syntax shared by groovy and kotlin DSL`() {
+        val versions = Versions(kotlin = Kotlin(kgp = "2.4.0"))
+        val result = BuildGradle().getJvm(versions)
+
+        assertTrue(result.contains("""id("org.jetbrains.kotlin.jvm") version "2.4.0" apply false"""))
+    }
+
+    @Test
     fun `android root build file omits kotlin android plugin for agp9 built in kotlin`() {
         val result = BuildGradle().getAndroid(Versions(), Versions().di)
 
