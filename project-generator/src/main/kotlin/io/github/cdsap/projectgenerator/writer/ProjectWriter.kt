@@ -1,6 +1,7 @@
 package io.github.cdsap.projectgenerator.writer
 
 import io.github.cdsap.projectgenerator.NameMappings
+import io.github.cdsap.projectgenerator.generator.xdl.XdlAndroidRenderer
 import io.github.cdsap.projectgenerator.ProjectNameMaps
 import io.github.cdsap.projectgenerator.generator.rootproject.BuildGradle
 import io.github.cdsap.projectgenerator.generator.rootproject.GradleProperties
@@ -8,6 +9,7 @@ import io.github.cdsap.projectgenerator.generator.rootproject.SettingsGradle
 import io.github.cdsap.projectgenerator.generator.extension.projectFile
 import io.github.cdsap.projectgenerator.generator.rootproject.Gitignore
 import io.github.cdsap.projectgenerator.generator.toml.AndroidToml
+import io.github.cdsap.projectgenerator.model.Gradle
 import io.github.cdsap.projectgenerator.model.LanguageAttributes
 import io.github.cdsap.projectgenerator.model.ProjectGraph
 import io.github.cdsap.projectgenerator.model.TypeOfStringResources
@@ -33,8 +35,15 @@ class ProjectWriter(
     internal fun write(xdl: XdlBuildDefinition?) {
         val (declarative, conventional) = languages.partition { it.isXdl }
         if (declarative.isNotEmpty()) {
-            require(typeOfProjectRequested == TypeProjectRequested.JVM) { "XDL requires a JVM project." }
             requireNotNull(xdl) { "XDL build definition is required." }
+            if (typeOfProjectRequested == TypeProjectRequested.ANDROID) {
+                require(xdl is XdlAndroidRenderer) { "Android XDL requires an Android build definition." }
+                require(gradle.gradle in Gradle.supportedXdl()) {
+                    "Android XDL requires an experimental Gradle wrapper."
+                }
+                require(!develocity) { "Android XDL does not support Develocity." }
+                declarative.forEach { xdl.validate(nodes, projectName, it.projectName, versions) }
+            }
         }
 
         NameMappings.configure(nameMaps)
@@ -53,7 +62,7 @@ class ProjectWriter(
                     versions,
                     versions.di,
                     nameMaps
-                ).write()
+                ).write(xdl)
 
                 TypeProjectRequested.JVM -> JvmModulesWriter(
                     nodes,

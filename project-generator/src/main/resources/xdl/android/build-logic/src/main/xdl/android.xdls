@@ -1,0 +1,27 @@
+package com.logic.xdl
+
+trait AndroidDefaults {
+  javaVersion: Int
+  compileSdk: Int
+  minorApi: Int
+  minSdk: Int
+  targetSdk: Int
+  composeBom: String
+  implementation: [String]
+  debugImplementation: [String]
+  testImplementation: [String]
+  androidTestImplementation: [String]
+  namespace: String
+  projects: [String]?
+  testProjects: [String]?
+}
+
+root AndroidApplication with AndroidDefaults {
+  androidApplication {
+    applicationId: String
+  }
+}
+
+root AndroidLibrary with AndroidDefaults {
+  androidLibrary {}
+}
