@@ -34,6 +34,24 @@ jobs:
       - run: ./gradlew :cli:fatBinary
       - run: ./scripts/check_generated_xdl.sh
 
+  xdl-android-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            23
+            21
+      - name: Install Android SDK 37.1 with existing runner licenses
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" </dev/null
+          test -s "$ANDROID_HOME/platforms/android-37.1/android.jar"
+      - name: Build and test the internal XDL Android baseline
+        run: ./gradlew --no-scan :project-generator:test --tests '*XdlAndroidE2EValidationTest'
+
   unit-tests:
     strategy:
       matrix:
