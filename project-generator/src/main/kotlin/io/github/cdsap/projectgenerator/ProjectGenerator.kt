@@ -1,5 +1,6 @@
 package io.github.cdsap.projectgenerator
 
+import io.github.cdsap.projectgenerator.generator.xdl.XdlAndroidRenderer
 import io.github.cdsap.projectgenerator.generator.xdl.XdlJvmRenderer
 import io.github.cdsap.projectgenerator.model.*
 import io.github.cdsap.projectgenerator.writer.FixtureManifest
@@ -59,7 +60,12 @@ class ProjectGenerator(
         }
         val xdl = if (language.includesXdl) {
             val xdlRoot = projectLanguageAttributes.single { it.isXdl }.projectName
-            XdlJvmRenderer(nameMaps, develocity).also { it.validate(nodes, projectName, xdlRoot, versions) }
+            val renderer = if (typeOfProjectRequested == TypeProjectRequested.ANDROID) {
+                XdlAndroidRenderer(nameMaps)
+            } else {
+                XdlJvmRenderer(nameMaps, develocity)
+            }
+            renderer.also { it.validate(nodes, projectName, xdlRoot, versions) }
         } else null
         NameMappings.configure(nameMaps)
 
