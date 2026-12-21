@@ -3,6 +3,7 @@ declarativePluginsKotlin {
     implementation [
       "com.android.tools.build:gradle:@agp@",
       "org.jetbrains.kotlin:compose-compiler-gradle-plugin:@kgp@",
+      "org.jetbrains.kotlin:kotlin-gradle-plugin:@kgp@",
 @metroPlugin@
 @hiltDependencies@
     ]

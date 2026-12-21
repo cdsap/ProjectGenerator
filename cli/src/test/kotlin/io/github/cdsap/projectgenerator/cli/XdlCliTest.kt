@@ -49,6 +49,48 @@ class XdlCliTest {
     }
 
     @Test
+    fun `Android XDL KMP CLI and YAML select libraries and reject unverified tuples before writing`() {
+        val file = root.resolve("kmp.yaml")
+        val base = "project:\n  jdk: '21'\nadditionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n"
+        val args = arrayOf("--type", "android", "--language", "xdl", "--di", "none", "--versions-file", file.path)
+        val flag = "--android-kotlin-multiplatform-library"
+        file.writeText(base)
+        generate("kmp-cli", *args, flag, "--generate-unit-test")
+        file.writeText(base + "android:\n  kotlinMultiplatformLibrary: true\n")
+        generate("kmp-yaml", *args, "--generate-unit-test")
+        listOf("kmp-cli", "kmp-yaml").forEach { name ->
+            assertTrue(root.resolve(name).walk().any { it.name == "build.gradle.xdl" && it.readText().startsWith("androidKmpLibrary {") })
+            assertTrue(root.resolve(name).walk().any { it.name == "androidHostTest" })
+        }
+        val unsupported = listOf(
+            "JDK 21" to "project:\n  jdk: '23'\n",
+            "AGP 9.5.3" to "android:\n  agp: '9.4.0'\n",
+            "Kotlin" to "kotlin:\n  kgp: '2.4.0'\n",
+            "processor" to "kotlin:\n  kotlinProcessor:\n    processor: KAPT\n",
+            "processor" to "kotlin:\n  kotlinProcessor:\n    processor: KSP\n",
+            "Room" to "android:\n  roomDatabase: true\n",
+        )
+        for ((reason, override) in unsupported) {
+            val profile =
+                base.substringAfter("  jdk: '21'\n") +
+                    (if (override.startsWith("project:")) "" else "project:\n  jdk: '21'\n") + override
+            file.writeText(profile)
+            rejected(reason, *args, flag)
+            val yaml =
+                if (override.startsWith("android:")) {
+                    profile + "  kotlinMultiplatformLibrary: true\n"
+                } else {
+                    profile + "android:\n  kotlinMultiplatformLibrary: true\n"
+                }
+            file.writeText(yaml)
+            rejected(reason, *args)
+        }
+        file.writeText(base)
+        rejected("--di none", *args, flag, "--di", "hilt")
+        rejected("--di none", *args, flag, "--di", "metro")
+    }
+
+    @Test
     fun `Android XDL Metro accepts the verified profile and rejects unverified overrides before writing`() {
         val file = root.resolve("metro.yaml")
         val profile = "project:\n  jdk: '21'\nadditionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n"

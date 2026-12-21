@@ -40,6 +40,20 @@ internal object AndroidXdlFixture {
 
 class XdlAndroidRendererTest {
     @Test
+    fun `KMP libraries use androidMain and host tests with an Android app consumer`(@TempDir root: File) {
+        val versions = AndroidXdlFixture.versions
+        AndroidXdlFixture.write(root, versions.copy(android = versions.android.copy(kotlinMultiplatformLibrary = true)))
+        val library = root.resolve("feature/screen")
+        assertTrue(library.resolve("build.gradle.xdl").readText().startsWith("androidKmpLibrary {"))
+        assertTrue(library.resolve("src/androidMain/kotlin").walk().any { it.extension == "kt" })
+        assertTrue(library.resolve("src/androidMain/res/values/strings.xml").isFile)
+        assertTrue(library.resolve("src/androidHostTest/kotlin").walk().any { it.extension == "kt" })
+        assertFalse(library.resolve("src/main").exists())
+        assertTrue(root.resolve("application/app/build.gradle.xdl").readText().startsWith("androidApplication {"))
+        assertTrue(root.resolve("application/app/src/main/AndroidManifest.xml").isFile)
+    }
+
+    @Test
     fun `Metro wires compiler and runtime into Android apps and libraries without Hilt`(@TempDir root: File) {
         AndroidXdlFixture.write(root, AndroidXdlFixture.metroVersions)
         val settings = root.resolve("settings.gradle.xdl").readText()
@@ -137,8 +151,8 @@ class XdlAndroidRendererTest {
     fun `unsupported profiles fail before writing`(@TempDir root: File) {
         val versions = AndroidXdlFixture.versions
         listOf(
+            versions.copy(android = versions.android.copy(kotlinMultiplatformLibrary = true), project = Project(jdk = "23")),
             versions.copy(android = versions.android.copy(roomDatabase = true)),
-            versions.copy(android = versions.android.copy(kotlinMultiplatformLibrary = true)),
             versions.copy(android = versions.android.copy(agp = "8.13.0"))
         ).forEach {
             assertThrows<GenerationValidationException> { AndroidXdlFixture.write(root, it) }

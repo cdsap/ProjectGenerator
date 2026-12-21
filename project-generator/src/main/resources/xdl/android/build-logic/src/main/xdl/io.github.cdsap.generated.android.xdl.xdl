@@ -1,5 +1,5 @@
 plugin {
   displayName "ProjectGenerator Android"
   description "Android application and library definitions"
-  reactions [:com.logic.xdl.AppReaction, :com.logic.xdl.LibraryReaction]
+  reactions [:com.logic.xdl.AppReaction, :com.logic.xdl.LibraryReaction, :com.logic.xdl.KmpLibraryReaction]
 }

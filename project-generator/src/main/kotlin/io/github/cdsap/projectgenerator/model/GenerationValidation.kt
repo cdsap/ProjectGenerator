@@ -43,12 +43,18 @@ fun validateGeneration(
             )
         }
         if (type == TypeProjectRequested.ANDROID) {
+            if (versions.android.kotlinMultiplatformLibrary && versions.di != DependencyInjection.NONE) {
+                throw GenerationValidationException("Android XDL KMP libraries require --di none.")
+            }
             when (versions.di) {
                 DependencyInjection.HILT -> validateAndroidXdlHilt(versions, develocity)
                 DependencyInjection.METRO, DependencyInjection.NONE -> {
                     validateAndroidXdlMetro(versions)
-                    if (versions.android.roomDatabase || versions.android.kotlinMultiplatformLibrary) {
-                        throw GenerationValidationException("Android XDL requires no Room or KMP. For JVM use --type jvm.")
+                    if (versions.android.roomDatabase) {
+                        throw GenerationValidationException("Android XDL requires no Room. For JVM use --type jvm.")
+                    }
+                    if (versions.android.kotlinMultiplatformLibrary && versions.project.jdk != "21") {
+                        throw GenerationValidationException("Android XDL KMP libraries require the verified JDK 21 toolchain.")
                     }
                     if (develocity) throw GenerationValidationException("Android XDL does not support Develocity.")
                     if (versions.additionalSettingsPlugins.isNotEmpty() ||

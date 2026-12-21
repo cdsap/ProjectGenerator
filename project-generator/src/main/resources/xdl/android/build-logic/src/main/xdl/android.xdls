@@ -26,3 +26,7 @@ root AndroidApplication with AndroidDefaults {
 root AndroidLibrary with AndroidDefaults {
   androidLibrary {}
 }
+
+root AndroidKmpLibrary with AndroidDefaults {
+  androidKmpLibrary {}
+}

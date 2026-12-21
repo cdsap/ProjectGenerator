@@ -229,6 +229,21 @@ For Metro, use the same command and YAML above with `--di metro`. The supported 
 
 Unverified Metro runtime/plugin versions, JDK 23, other Kotlin/AGP/Gradle versions, Hilt, Room and KMP combinations are rejected before output files are written. The CLI `--di` value takes precedence over YAML `di`; supply `--di metro` when loading a Metro versions file. YAML overrides are validated after CLI overrides are resolved. These restrictions apply to the experimental Android XDL profile.
 
+#### Android XDL KMP libraries
+
+Add `--android-kotlin-multiplatform-library` to the Android XDL command above, or append this to its versions file:
+
+```yaml
+android:
+  kotlinMultiplatformLibrary: true
+```
+
+Libraries use `androidMain` for Kotlin, manifests and resources, and `androidHostTest` for generated tests. The consuming application remains a regular Android app. Include `--generate-unit-test` to generate host tests.
+
+The supported KMP tuple is Gradle **9.10.0-milestone-2**, AGP **9.5.3**, Kotlin and kotlin-test **2.5.0**, JDK **21**, Android SDK platform **37.1**, Build Tools **37.0.0**, and JUnit **4.13.2**. It requires `--di none`, no Room, default processor settings (KSP2), no Develocity and empty additional plugin lists. Other toolchain versions, DI modes and processor combinations are rejected for XDL before files are written; use `--language kts` for other profiles.
+
+Run `./gradlew --no-scan :project-generator:test --tests '*XdlAndroidKmpE2EValidationTest'` with the same SDK and JDK installations. This SDK-backed test assembles three KMP library AARs and their Android app consumer, checks compiled library classes, packaged library resources and the APK resource table, then invokes `testAndroidHostTest` separately for each library. Every library must report a nonzero number of passing tests in XML, with zero failures or errors. Assembly alone does not establish host-test support.
+
 ## `output-dir`
 Optional output directory for the generated project.
 

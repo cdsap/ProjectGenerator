@@ -2,6 +2,7 @@ package com.logic.xdl
 
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CommonExtension
+import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import com.android.build.api.dsl.LibraryExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
@@ -9,6 +10,7 @@ import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.xdl.Reaction
 import org.gradle.api.xdl.ReactionScope
 import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 class AppReaction : Reaction<AndroidApplication, Project> {
     override fun on(data: AndroidApplication, context: Project, scope: ReactionScope) {
@@ -28,6 +30,37 @@ class LibraryReaction : Reaction<AndroidLibrary, Project> {
     override fun on(data: AndroidLibrary, context: Project, scope: ReactionScope) {
         context.pluginManager.apply("com.android.library")
         configureAndroid(context, context.extensions.getByType(LibraryExtension::class.java), data)
+    }
+}
+
+class KmpLibraryReaction : Reaction<AndroidKmpLibrary, Project> {
+    override fun on(data: AndroidKmpLibrary, context: Project, scope: ReactionScope) {
+        context.pluginManager.apply("com.android.kotlin.multiplatform.library")
+        context.pluginManager.apply("org.jetbrains.kotlin.multiplatform")
+        context.pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
+        val kotlin = context.extensions.getByType(KotlinMultiplatformExtension::class.java)
+        kotlin.jvmToolchain(data.javaVersion().get())
+        kotlin.targets.withType(KotlinMultiplatformAndroidLibraryTarget::class.java).configureEach { target ->
+            target.apply {
+                namespace = data.namespace().get()
+                compileSdk {
+                    version = release(data.compileSdk().get()) {
+                        minorApiLevel = data.minorApi().get()
+                    }
+                }
+                minSdk = data.minSdk().get()
+                withHostTestBuilder {}
+                withJava()
+                androidResources.enable = true
+            }
+        }
+        with(context.dependencies) {
+            add("androidMainImplementation", platform(data.composeBom().get()))
+            data.implementation().get().forEach { add("androidMainImplementation", it) }
+            data.testImplementation().get().forEach { add("androidHostTestImplementation", it) }
+            data.projects().getOrElse(emptyList()).forEach { add("androidMainImplementation", project(mapOf("path" to it))) }
+            data.testProjects().getOrElse(emptyList()).forEach { add("androidHostTestImplementation", project(mapOf("path" to it))) }
+        }
     }
 }
 
