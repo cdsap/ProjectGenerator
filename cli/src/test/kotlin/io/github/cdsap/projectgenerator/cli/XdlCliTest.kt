@@ -25,12 +25,73 @@ class XdlCliTest {
 
     @Test
     fun `XDL validates capabilities before writing`() {
-        rejected("--type jvm", "--language", "xdl")
+        rejected("Android XDL Hilt", "--language", "xdl")
         val jvm = arrayOf("--type", "jvm", "--language", "xdl")
         rejected("HTTPS", *jvm, "--develocity-url", "http://example.invalid")
         rejected("HTTPS", *jvm, "--develocity-url", "https://user@example.invalid")
         rejected("requires Gradle", *jvm, "--gradle", Gradle.latest().version)
         rejected("requires Gradle", *jvm, "--gradle", "9.10.0-milestone-99")
+    }
+
+    @Test
+    fun `unverified Android XDL Hilt CLI and YAML combinations fail before writing`() {
+        val file = root.resolve("versions.yaml")
+        for (language in listOf("xdl", "all")) {
+            rejected("Android XDL Hilt", "--type", "android", "--language", language, "--di", "hilt")
+            for (processor in listOf("KSP", "KAPT")) {
+                file.writeText(
+                    "di: HILT\nkotlin:\n  kotlinProcessor:\n    processor: $processor\n" +
+                        "additionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n",
+                )
+                rejected(
+                    "Android XDL Hilt",
+                    "--type",
+                    "android",
+                    "--language",
+                    language,
+                    "--versions-file",
+                    file.path,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `verified Android Hilt XDL profile generates through public CLI`() {
+        val file = root.resolve("hilt.yaml")
+        file.writeText("additionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n")
+        generate("hilt", "--type", "android", "--language", "xdl", "--di", "hilt", "--versions-file", file.path)
+        val reaction = root.resolve("hilt/build-logic/src/main/kotlin/com/logic/xdl/AndroidReactions.kt").readText()
+        assertTrue(reaction.contains("enableAggregatingTask = false"))
+        rejected("mixed formats", "--type", "android", "--language", "all", "--versions-file", file.path)
+    }
+
+    @Test
+    fun `unverified Hilt YAML versions and feature combinations leave no output`() {
+        val file = root.resolve("hilt.yaml")
+        val baseline = "additionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n"
+        val args = arrayOf("--type", "android", "--language", "xdl", "--versions-file", file.path)
+        for (override in listOf(
+            "project:\n  jdk: '21'",
+            "kotlin:\n  kgp: '2.4.0'",
+            "kotlin:\n  ksp: '2.3.3'",
+            "kotlin:\n  kotlinTest: '2.4.0'",
+            "testing:\n  junit4: '4.12'",
+            "android:\n  agp: '9.4.0'",
+            "android:\n  hilt: '2.56.2'",
+            "android:\n  hiltAandroidx: '1.2.0'",
+            "android:\n  roomDatabase: true",
+            "android:\n  kotlinMultiplatformLibrary: true",
+            "project:\n  develocityUrl: https://example.invalid"
+        )) {
+            file.writeText(baseline + override)
+            rejected("Android XDL Hilt", *args)
+        }
+        file.writeText(baseline)
+        rejected("requires Gradle", *args, "--gradle", Gradle.latest().version)
+        for (flag in listOf("--room-database", "--android-kotlin-multiplatform-library", "--develocity")) {
+            rejected("Android XDL Hilt", *args, flag)
+        }
     }
 
     @Test

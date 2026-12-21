@@ -18,6 +18,7 @@ internal object AndroidXdlFixture {
         additionalBuildGradleRootPlugins = emptyList(),
         additionalSettingsPlugins = emptyList()
     )
+    val hiltVersions = versions.copy(di = DependencyInjection.HILT, project = versions.project.copy(jdk = "23"))
     private val leaf = ProjectGraph("module_0_1", 0, emptyList(), TypeProject.ANDROID_LIB, 10)
     private val mid = ProjectGraph("module_1_2", 1, listOf(leaf), TypeProject.ANDROID_LIB, 10)
     private val top = ProjectGraph("module_2_3", 2, listOf(mid), TypeProject.ANDROID_LIB, 10)
@@ -38,6 +39,55 @@ internal object AndroidXdlFixture {
 
 class XdlAndroidRendererTest {
     @Test
+    fun `Hilt candidate wires processors and plugins for app and libraries`(
+        @TempDir root: File,
+    ) {
+        AndroidXdlFixture.write(root, AndroidXdlFixture.hiltVersions)
+        val build = root.resolve("build-logic/build.gradle.xdl").readText()
+        assertTrue(build.contains("com.google.dagger:hilt-android-gradle-plugin:2.60.1"))
+        assertTrue(build.contains("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.4"))
+        val reaction = root.resolve("build-logic/src/main/kotlin/com/logic/xdl/AndroidReactions.kt").readText()
+        assertTrue(reaction.contains("apply(\"com.google.devtools.ksp\")"))
+        assertTrue(reaction.contains("apply(\"com.google.dagger.hilt.android\")"))
+        assertTrue(reaction.contains("enableAggregatingTask = false"))
+        assertTrue(reaction.contains("add(\"ksp\", \"com.google.dagger:hilt-compiler:2.60.1\")"))
+        assertTrue(reaction.contains("add(\"ksp\", \"androidx.hilt:hilt-compiler:1.4.0\")"))
+        assertTrue(
+            root
+                .resolve("application/app/src/main")
+                .walk()
+                .filter { it.extension == "kt" }
+                .any { it.readText().contains("@HiltAndroidApp") },
+        )
+        assertTrue(
+            root
+                .resolve("feature/screen/src/main")
+                .walk()
+                .filter { it.extension == "kt" }
+                .any { it.readText().contains("@Inject") },
+        )
+    }
+
+    @Test
+    fun `Hilt candidate rejects other processors and version combinations before writing`(
+        @TempDir root: File,
+    ) {
+        val versions = AndroidXdlFixture.hiltVersions
+        val candidates =
+            listOf(
+                versions.copy(kotlin = versions.kotlin.copy(kotlinProcessor = KotlinProcessor(Processor.KAPT))),
+                versions.copy(kotlin = versions.kotlin.copy(kotlinProcessor = KotlinProcessor(Processor.KSP))),
+                versions.copy(kotlin = versions.kotlin.copy(ksp = "2.3.3")),
+                versions.copy(android = versions.android.copy(hilt = "2.56.2")),
+                versions.copy(android = versions.android.copy(hiltAandroidx = "1.2.0")),
+            )
+        candidates.forEach {
+            assertThrows<GenerationValidationException> { AndroidXdlFixture.write(root, it) }
+            assertTrue(root.listFiles().orEmpty().isEmpty())
+        }
+    }
+
+    @Test
     fun `app and library reuse Android sources and preserve project scopes`(@TempDir root: File) {
         AndroidXdlFixture.write(root)
         val app = root.resolve("application/app/build.gradle.xdl").readText()
@@ -53,6 +103,10 @@ class XdlAndroidRendererTest {
         assertTrue(settings.substringBefore("plugins [").contains("https://dl.google.com/dl/android/maven2/"))
         assertTrue(settings.contains("minorApi 1"))
         assertTrue(root.resolve("build-logic/build.gradle.xdl").readText().contains("com.android.tools.build:gradle:9.5.3"))
+        assertFalse(root.resolve("build-logic/build.gradle.xdl").readText().contains("hilt"))
+        val reaction = root.resolve("build-logic/src/main/kotlin/com/logic/xdl/AndroidReactions.kt").readText()
+        assertFalse(reaction.contains("com.google.devtools.ksp"))
+        assertFalse(reaction.contains("com.google.dagger.hilt.android"))
         assertFalse(root.resolve("build.gradle.kts").exists())
     }
 
@@ -60,7 +114,6 @@ class XdlAndroidRendererTest {
     fun `unsupported profiles fail before writing`(@TempDir root: File) {
         val versions = AndroidXdlFixture.versions
         listOf(
-            versions.copy(di = DependencyInjection.HILT),
             versions.copy(di = DependencyInjection.METRO),
             versions.copy(android = versions.android.copy(roomDatabase = true)),
             versions.copy(android = versions.android.copy(kotlinMultiplatformLibrary = true)),
