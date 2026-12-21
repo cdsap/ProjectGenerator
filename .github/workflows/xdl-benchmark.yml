@@ -1,0 +1,38 @@
+name: XDL JVM benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      modules:
+        description: Requested modules per format
+        type: choice
+        options: ['100', '250', '1000']
+        default: '100'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            23
+            21
+      - run: ./gradlew --no-scan :cli:fatBinary
+      - name: Run matched JVM workloads
+        env:
+          MODULES: ${{ inputs.modules }}
+        run: ./gradlew --no-scan -p scripts/xdl-benchmark benchmark "-Pmodules=$MODULES"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xdl-benchmark-${{ inputs.modules }}
+          path: |
+            projects_generated/benchmark-*/*.tsv
+            projects_generated/benchmark-*/*.log
+            projects_generated/benchmark-*/*.txt
+            projects_generated/benchmark-*/*.yaml
+            projects_generated/benchmark-*/fixtures/*/fixture.properties
