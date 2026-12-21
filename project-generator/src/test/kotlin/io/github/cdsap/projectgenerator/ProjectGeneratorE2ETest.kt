@@ -120,6 +120,33 @@ class ProjectGeneratorE2ETest {
         assert(result.output.contains("BUILD SUCCESSFUL"))
     }
 
+    @ParameterizedTest
+    @EnumSource(Language::class, names = ["GROOVY", "BOTH"])
+    fun buildJvmGroovyOutputs(language: Language) {
+        ProjectGenerator(
+            modules = 6,
+            shape = Shape.RECTANGLE,
+            language = language,
+            typeOfProjectRequested = TypeProjectRequested.JVM,
+            versions = Versions(project = Project(jdk = "17")),
+            layers = 5,
+            projectRootPath = tempDir.toString(),
+            projectName = "jvmGroovy"
+        ).write()
+
+        val outputs = if (language == Language.BOTH) {
+            listOf(tempDir.resolve("project_groovy"), tempDir.resolve("project_kts"))
+        } else {
+            listOf(tempDir)
+        }
+        outputs.forEach { output ->
+            GradleRunner.create()
+                .withProjectDir(output.toFile())
+                .withArguments("build")
+                .build()
+        }
+    }
+
     @Test
     fun changedVersionReflectsInTomlFile() {
         val modules = 30

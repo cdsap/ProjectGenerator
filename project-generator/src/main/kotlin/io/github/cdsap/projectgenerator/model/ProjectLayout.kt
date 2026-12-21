@@ -4,7 +4,7 @@ object ProjectLayout {
     fun defaultRootPath(projectName: String, language: Language): String {
         val root = "projects_generated/$projectName"
         return when (language) {
-            Language.BOTH -> root
+            Language.BOTH, Language.ALL -> root
             else -> "$root/project_${language.name.lowercase()}"
         }
     }
@@ -20,6 +20,9 @@ object ProjectLayout {
             )
 
             Language.XDL -> listOf(LanguageAttributes("gradle.xdl", rootPath))
+
+            Language.ALL -> languageAttributes(rootPath, Language.BOTH) +
+                languageAttributes("$rootPath/project_xdl", Language.XDL)
 
             Language.BOTH -> listOf(
                 LanguageAttributes("gradle", "$rootPath/project_groovy"),

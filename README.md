@@ -48,7 +48,7 @@ Then, you can use the versions.yaml in the `generate-project` command:
 - `--shape`: triangle, rhombus, flat, rectangle, middle_bottleneck, inverse_triangle (default: rectangle)
 - `--modules` (required): Number of modules to create
 - `--layers`: Number of layers (default: 5)
-- `--language`: kts (default), groovy, both, xdl (experimental JVM)
+- `--language`: kts (default), groovy, both, xdl and all (experimental JVM)
 - `--type`: android (default), jvm
 - `--di`: hilt (default), metro, none
 - `--classes-module`: Number of classes per module (minimum/default: 10)
@@ -130,6 +130,19 @@ The project generated includes modules build scripts in Groovy
 ### `both`
 Two projects will be generated using Kotlin DSL and Groovy
 
+### `all` (experimental JVM comparison)
+
+Use a fresh directory and the same XDL-compatible Gradle distribution for all three formats.
+
+```bash
+./projectGenerator generate-project --language all --type jvm --modules 10 --layers 3 \
+  --generate-unit-test --output-dir ./projects_generated/comparison
+```
+
+The generator plans one graph, writes sources and tests once, then copies them to the other formats. Each sibling contains `graph.dot` and `fixture.properties` with the format, version inputs, wrapper distribution, shape, requested and actual module counts (including the app), and SHA-256 hashes of the graph and source tree. Generation checks all three hashes for agreement before writing the manifests. A new invocation can produce a different graph and different sources.
+
+The XDL restrictions below also apply to `all`. To compare equivalent builds, run `./gradlew --no-build-cache projects assemble test :app:app:dependencies --configuration testRuntimeClasspath` in each sibling with the same JDK. Compare task outcomes and resolved dependencies before timing builds.
+
 ### `xdl` (experimental)
 Generate a Kotlin/JVM build with Declarative Gradle settings and module files, plus an included `build-logic` project containing the schema and Kotlin reaction. Start with JDK 23 and a fresh output directory.
 
@@ -143,7 +156,9 @@ cd ./projects_generated/xdl-demo
 - The experimental wrapper pins Gradle `9.10.0-milestone-2`. The CLI Gradle version overrides YAML, which overrides the format default. The library selects the same wrapper with `Language.XDL`.
 - The validated profile uses Kotlin and kotlin-test 2.5.0, JUnit 4.13.2 and a JDK 23 or 21 toolchain. For JDK 21 set `project.jdk` to `"21"` in your versions file. The JVM convention and XDL profile both use coroutines 1.7.3 and Vintage 5.10.1.
 - By default Spotlight is requested in `settings.gradle.xdl` and dependency analysis uses one root `build.gradle.kts`. To omit both optional plugins, pass a versions file containing `additionalSettingsPlugins: []` and `additionalBuildGradleRootPlugins: []` on separate lines.
-- Android, Develocity and custom plugins are unavailable in this profile. Use a fresh directory when switching formats or plugin profiles. Regenerate the build when updating the experimental wrapper so the schema, plugin and tooling match.
+- Android and custom plugins are unavailable in this profile. Use a fresh directory when switching formats or plugin profiles. Regenerate the build when updating the experimental wrapper so the schema, plugin and tooling match.
+- XDL supports Develocity 4.6.2 with Common Custom User Data 2.2 or 2.8.0. Use `--develocity` to enable the YAML `project.develocityUrl` or `--develocity-url https://your-server.example` to enable and override it. URLs must use HTTPS without credentials, queries or fragments.
+- With Develocity enabled and no server URL, generated builds agree to the Gradle terms and use the public scan service. Run the generated wrapper with `--no-scan` to prevent publication. Leave both flags off to omit the scan plugins entirely.
 
 #### Example
 ```kotlin
@@ -154,6 +169,7 @@ cd ./projects_generated/xdl-demo
 Optional output directory for the generated project.
 
 - For `--language kts`, `--language groovy` and `--language xdl`, project files are written directly into the provided directory.
+- For `--language all`, the directory contains `project_kts`, `project_groovy` and `project_xdl`.
 - For `--language both`, two subdirectories are created inside the provided directory: `project_kts` and `project_groovy`.
 
 ##### Example

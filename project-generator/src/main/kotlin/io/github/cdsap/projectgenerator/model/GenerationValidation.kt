@@ -14,7 +14,7 @@ fun validateGeneration(
     versions: Versions,
     develocity: Boolean
 ) {
-    if (language == Language.XDL) {
+    if (language.includesXdl) {
         if (type != TypeProjectRequested.JVM) {
             throw GenerationValidationException("XDL supports JVM only. Use --type jvm or --language kts.")
         }
@@ -31,16 +31,26 @@ fun validateGeneration(
             )
         }
         val defaults = Versions()
-        if (versions.additionalBuildGradleRootPlugins.any { it !in defaults.additionalBuildGradleRootPlugins } ||
-            versions.additionalSettingsPlugins.any { it !in defaults.additionalSettingsPlugins }
+        if (versions.additionalBuildGradleRootPlugins.size > 1 || versions.additionalSettingsPlugins.size > 1 ||
+            versions.additionalBuildGradleRootPlugins.any { it.copy(apply = true) !in defaults.additionalBuildGradleRootPlugins } ||
+            versions.additionalSettingsPlugins.any { it.copy(apply = true) !in defaults.additionalSettingsPlugins }
         ) {
             throw GenerationValidationException(
                 "XDL supports only the default plugins. Set additionalSettingsPlugins: [] and " +
                     "additionalBuildGradleRootPlugins: [] in your versions file or use --language kts."
             )
         }
-        if (develocity || versions.project.develocityUrl.isNotBlank()) {
-            throw GenerationValidationException("Develocity is unavailable for XDL. Use --language kts or remove Develocity settings.")
+        if (develocity) {
+            val project = versions.project
+            if (project.develocity != "4.6.2" || project.ccud !in setOf("2.2", "2.8.0")) {
+                throw GenerationValidationException("XDL requires Develocity 4.6.2 and CCUD 2.2 or 2.8.0.")
+            }
+            if (project.develocityUrl.isNotBlank()) {
+                val uri = runCatching { java.net.URI(project.develocityUrl) }.getOrNull()
+                if (uri?.scheme != "https" || uri.host == null || uri.userInfo != null || uri.query != null || uri.fragment != null) {
+                    throw GenerationValidationException("Provide an HTTPS Develocity server URL without credentials, query or fragment.")
+                }
+            }
         }
     } else if (gradle in Gradle.supportedXdl()) {
         throw GenerationValidationException("Gradle ${gradle.version} requires --language xdl. Choose a stable Gradle version.")
