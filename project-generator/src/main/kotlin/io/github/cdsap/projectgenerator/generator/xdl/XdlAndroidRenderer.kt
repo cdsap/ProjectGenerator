@@ -8,15 +8,17 @@ import io.github.cdsap.projectgenerator.model.Processor
 import io.github.cdsap.projectgenerator.model.ProjectGraph
 import io.github.cdsap.projectgenerator.model.TypeProject
 import io.github.cdsap.projectgenerator.model.Versions
+import io.github.cdsap.projectgenerator.model.validateAndroidXdlMetro
 import java.io.File
 
 internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameMaps) {
     override fun validate(nodes: List<ProjectGraph>, projectName: String, projectRootPath: String, versions: Versions) {
         super.validate(nodes, projectName, projectRootPath, versions)
-        if (versions.di != DependencyInjection.NONE || versions.android.roomDatabase ||
+        validateAndroidXdlMetro(versions)
+        if (versions.di == DependencyInjection.HILT || versions.android.roomDatabase ||
             versions.android.kotlinMultiplatformLibrary || versions.kotlin.kotlinProcessor.processor != Processor.KSP2
         ) {
-            throw GenerationValidationException("Android XDL requires --di none, no Room or KMP, and default processor settings.")
+            throw GenerationValidationException("Android XDL requires --di none or --di metro, no Room or KMP, and default processor settings.")
         }
         if (versions.android.agp != "9.5.3" || versions.kotlin.kgp != "2.5.0" || versions.project.jdk !in setOf("21", "23")) {
             throw GenerationValidationException("Android XDL requires AGP 9.5.3, Kotlin 2.5.0 and JDK 21 or 23.")
@@ -50,6 +52,7 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
             nodes.forEach { appendLine("    ${literal(path(it))},") }
             appendLine("  ]")
             appendLine("  defaults [AndroidDefaults {")
+            appendLine("    metro ${versions.di == DependencyInjection.METRO}")
             appendLine("    javaVersion ${versions.project.jdk.toInt()}")
             appendLine("    compileSdk 37")
             appendLine("    minorApi 1")
@@ -72,13 +75,21 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
             "src/main/xdl/android.xdls",
             "src/main/kotlin/com/logic/xdl/AndroidReactions.kt"
         )
+        val metroPlugin = if (versions.di == DependencyInjection.METRO) {
+            "\"dev.zacsweers.metro:gradle-plugin:${versions.android.metroPlugin}\","
+        } else {
+            ""
+        }
         templates.forEach { path ->
             val resource = "/xdl/android/build-logic/$path"
             val template = checkNotNull(javaClass.getResourceAsStream(resource)) { "Missing template: $resource" }
                 .bufferedReader().use { it.readText() }
             val file = root.resolve("build-logic/$path")
             file.parentFile.mkdirs()
-            file.writeText(template.replace("@kgp@", versions.kotlin.kgp).replace("@agp@", versions.android.agp))
+            file.writeText(
+                template.replace("@kgp@", versions.kotlin.kgp).replace("@agp@", versions.android.agp)
+                    .replace("@metroPlugin@", metroPlugin)
+            )
         }
     }
 
@@ -113,8 +124,9 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
     }
 
     private fun dependencies(versions: Versions): Map<String, List<String>> = with(versions) {
+        val metroRuntime = if (di == DependencyInjection.METRO) listOf("dev.zacsweers.metro:runtime:${android.metro}") else emptyList()
         mapOf(
-            "implementation" to listOf(
+            "implementation" to metroRuntime + listOf(
                 "androidx.core:core-ktx:${android.androidxCore}",
                 "androidx.appcompat:appcompat:${android.appcompat}",
                 "com.google.android.material:material:${android.material}",

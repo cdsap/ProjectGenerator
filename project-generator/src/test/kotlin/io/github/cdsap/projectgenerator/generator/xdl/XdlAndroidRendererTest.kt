@@ -38,6 +38,28 @@ internal object AndroidXdlFixture {
 
 class XdlAndroidRendererTest {
     @Test
+    fun `Metro wires compiler and runtime into Android apps and libraries without Hilt`(@TempDir root: File) {
+        AndroidXdlFixture.write(root, AndroidXdlFixture.versions.copy(di = DependencyInjection.METRO))
+        val settings = root.resolve("settings.gradle.xdl").readText()
+        assertTrue(settings.contains("metro true"))
+        assertTrue(settings.contains("dev.zacsweers.metro:runtime:1.6.1"))
+        val build = root.resolve("build-logic/build.gradle.xdl").readText()
+        assertTrue(build.contains("dev.zacsweers.metro:gradle-plugin:1.6.1"))
+        val reaction = root.resolve("build-logic/src/main/kotlin/com/logic/xdl/AndroidReactions.kt").readText()
+        assertTrue(reaction.contains("pluginManager.apply(\"dev.zacsweers.metro\")"))
+        val application = root.resolve("application/app/src/main").walk()
+            .single { it.name == "MainApplication.kt" }.readText()
+        assertTrue(application.contains("createGraph()"))
+        assertTrue(application.contains("@DependencyGraph"))
+        for (module in listOf("application/app", "feature/screen")) {
+            val sources = root.resolve("$module/src/main").walk().filter { it.extension == "kt" }.map { it.readText() }.toList()
+            assertTrue(sources.any { it.contains("dev.zacsweers.metro.Inject") })
+            assertFalse(sources.any { it.contains("dagger.hilt") || it.contains("javax.inject") })
+        }
+        assertFalse(settings.contains("hilt", ignoreCase = true))
+    }
+
+    @Test
     fun `app and library reuse Android sources and preserve project scopes`(@TempDir root: File) {
         AndroidXdlFixture.write(root)
         val app = root.resolve("application/app/build.gradle.xdl").readText()
@@ -61,7 +83,9 @@ class XdlAndroidRendererTest {
         val versions = AndroidXdlFixture.versions
         listOf(
             versions.copy(di = DependencyInjection.HILT),
-            versions.copy(di = DependencyInjection.METRO),
+            versions.copy(di = DependencyInjection.METRO, android = versions.android.copy(metro = "1.6.0")),
+            versions.copy(di = DependencyInjection.METRO, android = versions.android.copy(metroPlugin = "1.6.0")),
+            versions.copy(di = DependencyInjection.METRO, project = versions.project.copy(jdk = "23")),
             versions.copy(android = versions.android.copy(roomDatabase = true)),
             versions.copy(android = versions.android.copy(kotlinMultiplatformLibrary = true)),
             versions.copy(android = versions.android.copy(agp = "8.13.0"))

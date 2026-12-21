@@ -49,6 +49,36 @@ class XdlCliTest {
     }
 
     @Test
+    fun `Android XDL Metro accepts the verified profile and rejects unverified overrides before writing`() {
+        val file = root.resolve("metro.yaml")
+        val profile = "project:\n  jdk: '21'\nadditionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n"
+        val args = arrayOf("--type", "android", "--language", "xdl", "--di", "metro", "--versions-file", file.path)
+        file.writeText(profile)
+        generate("metro", *args)
+        assertTrue(root.resolve("metro/settings.gradle.xdl").readText().contains("metro true"))
+        rejected("requires Gradle", *args, "--gradle", Gradle.latest().version)
+        rejected("without Room or KMP", *args, "--room-database")
+        rejected("without Room or KMP", *args, "--android-kotlin-multiplatform-library")
+        rejected("does not support Develocity", *args, "--develocity")
+        for (override in listOf("metro: '1.6.0'", "metroPlugin: '1.6.0'", "agp: '9.5.2'")) {
+            file.writeText(profile + "android:\n  $override\n")
+            rejected("Metro requires", *args)
+        }
+        file.writeText(profile.replace("'21'", "'23'"))
+        rejected("Metro requires", *args)
+        file.writeText(profile + "kotlin:\n  kgp: '2.4.0'\n")
+        rejected("Kotlin", *args)
+        for (feature in listOf("roomDatabase", "kotlinMultiplatformLibrary")) {
+            file.writeText(profile + "android:\n  $feature: true\n")
+            rejected("without Room or KMP", *args)
+        }
+        file.writeText(profile + "kotlin:\n  kotlinProcessor:\n    processor: KAPT\n")
+        rejected("default processor settings", *args)
+        file.writeText("di: METRO\n" + profile + "android:\n  metroPlugin: 'unverified'\n")
+        rejected("Metro requires", *args)
+    }
+
+    @Test
     fun `XDL validates capabilities before writing`() {
         rejected("--type jvm", "--language", "xdl")
         val jvm = arrayOf("--type", "jvm", "--language", "xdl")

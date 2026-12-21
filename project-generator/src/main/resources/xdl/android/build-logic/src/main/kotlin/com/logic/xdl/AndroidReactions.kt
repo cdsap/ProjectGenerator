@@ -32,6 +32,10 @@ class LibraryReaction : Reaction<AndroidLibrary, Project> {
 }
 
 private fun configureAndroid(project: Project, android: CommonExtension, data: AndroidDefaults) {
+    if (data.metro().get()) {
+        project.pluginManager.apply("dev.zacsweers.metro")
+        android.testOptions.unitTests.isIncludeAndroidResources = true
+    }
     project.pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
     val jdk = data.javaVersion().get()
     project.extensions.getByType(JavaPluginExtension::class.java)
