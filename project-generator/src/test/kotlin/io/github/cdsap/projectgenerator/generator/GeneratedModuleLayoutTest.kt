@@ -1,12 +1,10 @@
 package io.github.cdsap.projectgenerator.generator
 
-import io.github.cdsap.projectgenerator.NameMappings
 import io.github.cdsap.projectgenerator.ProjectNameMaps
 import io.github.cdsap.projectgenerator.model.ModuleClassDefinitionAndroid
 import io.github.cdsap.projectgenerator.model.ProjectGraph
 import io.github.cdsap.projectgenerator.model.TypeProject
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 
@@ -115,38 +113,25 @@ class GeneratedModuleLayoutTest {
     }
 
     @Test
-    fun `builds paths from explicit ProjectNameMaps without configuring NameMappings`() {
-        val previousLayers = NameMappings.layerNames
-        val previousModules = NameMappings.moduleNames
-        NameMappings.layerNames = emptyMap()
-        NameMappings.moduleNames = emptyMap()
-        try {
-            val nameMaps = ProjectNameMaps(
-                layerNames = mapOf(1 to "platform"),
-                moduleNames = mapOf("module_1_1" to "sample-lib")
-            )
-            val node = ProjectGraph("module_1_1", 1, emptyList(), TypeProject.ANDROID_LIB, 1)
-            val layout = GeneratedModuleLayout.of(
-                projectName = "out",
-                node = node,
-                kotlinMultiplatformLibrary = false,
-                nameMaps = nameMaps
-            )
+    fun `layouts with the same module id keep independent name maps`() {
+        val android = GeneratedModuleLayout.of(
+            projectName = "out",
+            node = ProjectGraph("module_1_1", 1, emptyList(), TypeProject.ANDROID_LIB, 1),
+            kotlinMultiplatformLibrary = false,
+            nameMaps = ProjectNameMaps(mapOf(1 to "platform"), mapOf("module_1_1" to "sample-lib"))
+        )
+        val jvm = GeneratedModuleLayout.of(
+            projectName = "out",
+            node = ProjectGraph("module_1_1", 1, emptyList(), TypeProject.LIB, 1),
+            mainKotlinSourceDir = "src/main/kotlin",
+            testKotlinSourceDir = "src/test/kotlin",
+            nameMaps = ProjectNameMaps(mapOf(1 to "domain"), mapOf("module_1_1" to "data-lib"))
+        )
 
-            assertEquals(
-                File("out/platform/sample-lib/src/main/kotlin/com/awesomeapp/samplelib/"),
-                layout.mainKotlinPackageDir()
-            )
-            assertEquals(
-                File("out/platform/sample-lib/src/test/kotlin/com/awesomeapp/samplelib/"),
-                layout.testKotlinPackageDir()
-            )
-            assertNotEquals(NameMappings.layerName(1), "platform")
-            assertNotEquals(NameMappings.moduleName("module_1_1"), "sample-lib")
-        } finally {
-            NameMappings.layerNames = previousLayers
-            NameMappings.moduleNames = previousModules
-        }
+        assertEquals(File("out/platform/sample-lib/src/main/kotlin/com/awesomeapp/samplelib"), android.mainKotlinPackageDir())
+        assertEquals(File("out/domain/data-lib/src/main/kotlin/com/awesomeapp/datalib"), jvm.mainKotlinPackageDir())
+        assertEquals(File("out/platform/sample-lib/src/test/kotlin/com/awesomeapp/samplelib"), android.testKotlinPackageDir())
+        assertEquals(File("out/domain/data-lib/src/test/kotlin/com/awesomeapp/datalib"), jvm.testKotlinPackageDir())
     }
 
     private fun expectedPackage(
