@@ -24,12 +24,28 @@ class XdlCliTest {
     }
 
     @Test
+    fun `generate Android XDL with explicit DI none and no optional plugins`() {
+        val file = root.resolve("android.yaml")
+        file.writeText("project:\n  jdk: '21'\nadditionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []")
+        val output = root.resolve("android")
+        GenerateProjects().parse(
+            listOf(
+                "--type", "android", "--language", "xdl", "--di", "none", "--modules", "6", "--layers", "3",
+                "--generate-unit-test", "--versions-file", file.path, "--output-dir", output.path
+            )
+        )
+        assertTrue(output.resolve("settings.gradle.xdl").readText().contains("generated.android.xdl"))
+        assertTrue(output.walk().any { it.name == "build.gradle.xdl" && "applicationId" in it.readText() })
+        rejected("--type jvm", "--type", "android", "--language", "all", "--di", "none")
+    }
+
+    @Test
     fun `Android XDL rejects unsupported CLI and YAML profiles before writing`() {
         val android = arrayOf("--type", "android", "--language", "xdl")
-        rejected("--type jvm", *android, "--di", "hilt")
+        rejected("--di none", *android, "--di", "hilt")
         val file = root.resolve("versions.yaml")
         file.writeText("android:\n  roomDatabase: true")
-        rejected("--type jvm", *android, "--di", "none", "--versions-file", file.path)
+        rejected("--di none", *android, "--di", "none", "--versions-file", file.path)
     }
 
     @Test

@@ -15,8 +15,8 @@ fun validateGeneration(
     develocity: Boolean
 ) {
     if (language.includesXdl) {
-        if (type != TypeProjectRequested.JVM) {
-            throw GenerationValidationException("XDL supports JVM only. Use --type jvm or --language kts.")
+        if (type != TypeProjectRequested.JVM && language == Language.ALL) {
+            throw GenerationValidationException("--language all supports JVM only. Use --type jvm or --language kts.")
         }
         if (gradle !in Gradle.supportedXdl()) {
             throw unsupportedXdlGradle(gradle.version)
@@ -29,6 +29,19 @@ fun validateGeneration(
                 "XDL requires project.jdk 21 or 23, Kotlin and kotlinTest 2.5.0, and JUnit 4.13.2. " +
                     "Remove incompatible YAML overrides or use --language kts."
             )
+        }
+        if (type == TypeProjectRequested.ANDROID) {
+            if (versions.di != DependencyInjection.NONE || versions.android.roomDatabase ||
+                versions.android.kotlinMultiplatformLibrary
+            ) {
+                throw GenerationValidationException("Android XDL requires --di none without Room or KMP. For JVM use --type jvm.")
+            }
+            if (develocity) throw GenerationValidationException("Android XDL does not support Develocity.")
+            if (versions.additionalSettingsPlugins.isNotEmpty() || versions.additionalBuildGradleRootPlugins.isNotEmpty()) {
+                throw GenerationValidationException(
+                    "Set additionalSettingsPlugins: [] and additionalBuildGradleRootPlugins: [] in your Android XDL versions file."
+                )
+            }
         }
         val defaults = Versions()
         if (versions.additionalBuildGradleRootPlugins.size > 1 || versions.additionalSettingsPlugins.size > 1 ||

@@ -52,6 +52,15 @@ jobs:
       - name: Build and test the internal XDL Android baseline
         run: ./gradlew --no-scan :project-generator:test --tests '*XdlAndroidE2EValidationTest'
 
+      - name: Verify packaged Android XDL generation
+        run: |
+          ./gradlew --no-scan :cli:fatBinary
+          printf 'project:\n  jdk: "21"\nadditionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n' > "$RUNNER_TEMP/android-xdl.yaml"
+          ./cli/projectGenerator generate-project --type android --language xdl --di none --modules 6 --layers 3 \
+            --versions-file "$RUNNER_TEMP/android-xdl.yaml" --generate-unit-test --output-dir ./projects_generated/android-xdl
+          cd ./projects_generated/android-xdl
+          ./gradlew --no-scan --max-workers=2 assembleDebug testDebugUnitTest lintDebug
+
   unit-tests:
     strategy:
       matrix:
