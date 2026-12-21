@@ -24,6 +24,15 @@ class XdlCliTest {
     }
 
     @Test
+    fun `Android XDL rejects unsupported CLI and YAML profiles before writing`() {
+        val android = arrayOf("--type", "android", "--language", "xdl")
+        rejected("--type jvm", *android, "--di", "hilt")
+        val file = root.resolve("versions.yaml")
+        file.writeText("android:\n  roomDatabase: true")
+        rejected("--type jvm", *android, "--di", "none", "--versions-file", file.path)
+    }
+
+    @Test
     fun `XDL validates capabilities before writing`() {
         rejected("--type jvm", "--language", "xdl")
         val jvm = arrayOf("--type", "jvm", "--language", "xdl")

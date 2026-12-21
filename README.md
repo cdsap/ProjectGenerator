@@ -165,6 +165,12 @@ cd ./projects_generated/xdl-demo
 ./projectGenerator  generate-project  --shape triangle --layers 5 --modules 100 --language groovy
 ```
 
+#### Android XDL validation
+
+Android XDL is internal. The public CLI still rejects Android even with `--di none`. The CI fixture uses an app and three Compose libraries with no DI, Room, KMP, Develocity or additional plugins.
+
+Run `./gradlew --no-scan :project-generator:test --tests '*XdlAndroidE2EValidationTest'` with Temurin 21 and 23 installed, Android SDK platform 37.1 and Build Tools 37.0.0. The generated build targets JDK 21 with Gradle 9.10.0-milestone-2, AGP 9.5.3 and Kotlin 2.5.0. It runs `assembleDebug testDebugUnitTest lintDebug` and checks the APK resource table, a library AAR, lint reports and executed tests for both module types.
+
 ## `output-dir`
 Optional output directory for the generated project.
 
