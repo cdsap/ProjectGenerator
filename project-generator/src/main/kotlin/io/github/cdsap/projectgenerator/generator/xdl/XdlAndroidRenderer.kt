@@ -8,15 +8,17 @@ import io.github.cdsap.projectgenerator.model.Processor
 import io.github.cdsap.projectgenerator.model.ProjectGraph
 import io.github.cdsap.projectgenerator.model.TypeProject
 import io.github.cdsap.projectgenerator.model.Versions
+import io.github.cdsap.projectgenerator.model.validateAndroidXdlHilt
 import java.io.File
 
 internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameMaps) {
     override fun validate(nodes: List<ProjectGraph>, projectName: String, projectRootPath: String, versions: Versions) {
         super.validate(nodes, projectName, projectRootPath, versions)
-        if (versions.di != DependencyInjection.NONE || versions.android.roomDatabase ||
+        if (versions.di == DependencyInjection.HILT) validateAndroidXdlHilt(versions, false)
+        if (versions.di !in setOf(DependencyInjection.NONE, DependencyInjection.HILT) || versions.android.roomDatabase ||
             versions.android.kotlinMultiplatformLibrary || versions.kotlin.kotlinProcessor.processor != Processor.KSP2
         ) {
-            throw GenerationValidationException("Android XDL requires --di none, no Room or KMP, and default processor settings.")
+            throw GenerationValidationException("Android XDL candidates require --di none or hilt, no Room or KMP, and KSP2.")
         }
         if (versions.android.agp != "9.5.3" || versions.kotlin.kgp != "2.5.0" || versions.project.jdk !in setOf("21", "23")) {
             throw GenerationValidationException("Android XDL requires AGP 9.5.3, Kotlin 2.5.0 and JDK 21 or 23.")
@@ -78,9 +80,41 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
                 .bufferedReader().use { it.readText() }
             val file = root.resolve("build-logic/$path")
             file.parentFile.mkdirs()
-            file.writeText(template.replace("@kgp@", versions.kotlin.kgp).replace("@agp@", versions.android.agp))
+            file.writeText(
+                template.replace("@kgp@", versions.kotlin.kgp).replace("@agp@", versions.android.agp)
+                    .replace("@hiltDependencies@", hiltDependencies(versions))
+                    .replace("@hiltConfiguration@", hiltConfiguration(versions))
+            )
         }
     }
+
+    private fun hiltDependencies(versions: Versions): String =
+        if (versions.di == DependencyInjection.HILT) {
+            """
+            "com.google.devtools.ksp:symbol-processing-gradle-plugin:${versions.kotlin.ksp}",
+            "com.google.dagger:hilt-android-gradle-plugin:${versions.android.hilt}",
+            """.trimIndent()
+        } else {
+            ""
+        }
+
+    private fun hiltConfiguration(versions: Versions): String =
+        if (versions.di == DependencyInjection.HILT) {
+            """
+            project.pluginManager.apply("com.google.devtools.ksp")
+            project.pluginManager.apply("com.google.dagger.hilt.android")
+            // Hilt's separate aggregation task cannot read Kotlin 2.5 metadata; aggregate through KSP instead.
+            project.extensions.getByType(dagger.hilt.android.plugin.HiltExtension::class.java).enableAggregatingTask = false
+            with(project.dependencies) {
+                add("implementation", "com.google.dagger:hilt-android:${versions.android.hilt}")
+                add("implementation", "androidx.hilt:hilt-work:${versions.android.hiltAandroidx}")
+                add("ksp", "com.google.dagger:hilt-compiler:${versions.android.hilt}")
+                add("ksp", "androidx.hilt:hilt-compiler:${versions.android.hiltAandroidx}")
+            }
+            """.trimIndent().prependIndent("    ")
+        } else {
+            ""
+        }
 
     private fun namespace(node: ProjectGraph) = "com.awesomeapp." + path(node).substringAfterLast(':').replace("-", "")
 
