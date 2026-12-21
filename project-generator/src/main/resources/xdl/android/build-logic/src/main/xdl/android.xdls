@@ -1,6 +1,7 @@
 package com.logic.xdl
 
 trait AndroidDefaults {
+  metro: Bool
   javaVersion: Int
   compileSdk: Int
   minorApi: Int

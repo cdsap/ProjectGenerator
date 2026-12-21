@@ -65,6 +65,10 @@ class KmpLibraryReaction : Reaction<AndroidKmpLibrary, Project> {
 }
 
 private fun configureAndroid(project: Project, android: CommonExtension, data: AndroidDefaults) {
+    if (data.metro().get()) {
+        project.pluginManager.apply("dev.zacsweers.metro")
+        android.testOptions.unitTests.isIncludeAndroidResources = true
+    }
     project.pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
     val jdk = data.javaVersion().get()
     project.extensions.getByType(JavaPluginExtension::class.java)
@@ -104,4 +108,5 @@ private fun configureAndroid(project: Project, android: CommonExtension, data: A
         data.projects().getOrElse(emptyList()).forEach { add("implementation", project(mapOf("path" to it))) }
         data.testProjects().getOrElse(emptyList()).forEach { add("testImplementation", project(mapOf("path" to it))) }
     }
+@hiltConfiguration@
 }

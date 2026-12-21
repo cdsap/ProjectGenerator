@@ -156,9 +156,53 @@ cd ./projects_generated/xdl-demo
 - The experimental wrapper pins Gradle `9.10.0-milestone-2`. The CLI Gradle version overrides YAML, which overrides the format default. The library selects the same wrapper with `Language.XDL`.
 - The validated profile uses Kotlin and kotlin-test 2.5.0, JUnit 4.13.2 and a JDK 23 or 21 toolchain. For JDK 21 set `project.jdk` to `"21"` in your versions file. The JVM convention and XDL profile both use coroutines 1.7.3 and Vintage 5.10.1.
 - By default Spotlight is requested in `settings.gradle.xdl` and dependency analysis uses one root `build.gradle.kts`. To omit both optional plugins, pass a versions file containing `additionalSettingsPlugins: []` and `additionalBuildGradleRootPlugins: []` on separate lines.
-- Custom plugins are unavailable in the JVM profile. Use a fresh directory when switching formats or plugin profiles. Regenerate the build when updating the experimental wrapper so the schema, plugin and tooling match.
+- Android Hilt uses the separate validated profile below; custom plugins are unavailable in XDL. Use a fresh directory when switching formats or plugin profiles. Regenerate the build when updating the experimental wrapper so the schema, plugin and tooling match.
 - XDL supports Develocity 4.6.2 with Common Custom User Data 2.2 or 2.8.0. Use `--develocity` to enable the YAML `project.develocityUrl` or `--develocity-url https://your-server.example` to enable and override it. URLs must use HTTPS without credentials, queries or fragments.
 - With Develocity enabled and no server URL, generated builds agree to the Gradle terms and use the public scan service. Run the generated wrapper with `--no-scan` to prevent publication. Leave both flags off to omit the scan plugins entirely.
+
+#### Android Hilt
+
+The supported Android XDL tuple is Gradle `9.10.0-milestone-2`, AGP `9.5.3`
+with built-in Kotlin, Kotlin/Compose and kotlin-test `2.5.0`, JDK `23`,
+KSP2 `2.3.4`, Hilt runtime/compiler/plugin `2.60.1`, AndroidX Hilt
+runtime/compiler `1.4.0`, and JUnit `4.13.2`. It compiles against SDK `37.1`,
+with min SDK `24` and target SDK `36`.
+
+Create a versions file with these two lines to disable optional plugins:
+
+```yaml
+additionalSettingsPlugins: []
+additionalBuildGradleRootPlugins: []
+```
+
+```bash
+./projectGenerator generate-project --type android --language xdl --di hilt \
+  --versions-file hilt.yaml --generate-unit-test --modules 10 --layers 3 \
+  --output-dir ./projects_generated/xdl-hilt
+cd ./projects_generated/xdl-hilt
+./gradlew --no-scan assembleDebug testDebugUnitTest
+```
+
+| Processor | Processor plugin | Hilt plugin configuration | SDK-backed result |
+| --- | --- | --- | --- |
+| KSP2 | `com.google.devtools.ksp` `2.3.4` | `com.google.dagger.hilt.android` `2.60.1`, `enableAggregatingTask = false` | Passed: APK, library AARs, generated components, local tests and runtime library injection |
+| KSP2 | `com.google.devtools.ksp` `2.3.4` | Hilt `2.60.1`, separate aggregation task enabled | Failed at `hiltJavaCompileDebug`: Kotlin metadata `2.5.0` exceeds reader maximum `2.4.0`; not generated |
+| KSP1 | `com.google.devtools.ksp` `2.3.4` with KSP2 disabled | Hilt `2.60.1` | Unverified; rejected |
+| KAPT | `com.android.legacy-kapt` from AGP `9.5.3` | Hilt `2.60.1` | Unverified; rejected |
+
+Hilt aggregation runs through KSP to avoid the separate Java aggregation task's
+metadata incompatibility. The generated plugin fixes this configuration; it is
+not a CLI or YAML option. Room, KMP, Develocity, additional plugins, mixed-format
+`--language all`, JDK 21, and other processor/plugin versions are rejected before
+writing files. Conventional Kotlin/Groovy profiles retain their existing behavior.
+
+Run `./gradlew :project-generator:test --tests '*XdlHiltE2EValidationTest'` with
+the Android SDK and JDK 23 available. The dedicated `xdl-hilt-ksp2` CI job runs
+this combination separately. The test assembles app and library debug artifacts,
+checks generated Hilt/KSP components and nonzero passing local test counts, and
+requires a passing Robolectric test that resolves a generated library use case
+from the application's Hilt component. Additional combinations require their
+own SDK-backed E2E evidence before they can be enabled.
 
 #### Example
 ```kotlin
@@ -167,7 +211,7 @@ cd ./projects_generated/xdl-demo
 
 #### Android XDL validation
 
-The experimental Android profile requires explicit `--di none` and a versions file disabling optional plugins. Use a fresh output directory.
+The experimental Android profile requires explicit `--di none` or `--di metro` and a versions file disabling optional plugins. Use a fresh output directory.
 
 ```bash
 printf 'project:\n  jdk: "21"\nadditionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n' > android-xdl.yaml
@@ -177,9 +221,13 @@ cd ./projects_generated/android-xdl
 ./gradlew --no-scan assembleDebug testDebugUnitTest lintDebug
 ```
 
-The hosted generator remains JVM-only for XDL. The CI fixture uses an app and three Compose libraries with no DI, Room, KMP, Develocity or additional plugins.
+The hosted generator remains JVM-only for XDL. The CI fixtures use an app and three Compose libraries, with either no DI or Metro, without Room, KMP, Develocity or additional plugins.
 
 Run `./gradlew --no-scan :project-generator:test --tests '*XdlAndroidE2EValidationTest'` with Temurin 21 and 23 installed, Android SDK platform 37.1 and Build Tools 37.0.0. The generated build targets JDK 21 with Gradle 9.10.0-milestone-2, AGP 9.5.3 and Kotlin 2.5.0. It runs `assembleDebug testDebugUnitTest lintDebug` and checks the APK resource table, a library AAR, lint reports and executed tests for both module types.
+
+For Metro, use the same command and YAML above with `--di metro`. The supported Metro profile pins both `android.metro` (runtime) and `android.metroPlugin` to **1.6.1**, Kotlin and kotlin-test **2.5.0**, AGP **9.5.3**, Gradle **9.10.0-milestone-2**, and `project.jdk: "21"`, with SDK platform **37.1** and Build Tools **37.0.0**. Metro's compiler plugin is applied to both Android application and library modules; Hilt and KSP are not applied. The generated application owns an `AppGraph` created with `createGraph()`, and generated classes use Metro constructor injection. The SDK-backed Metro E2E test additionally creates graphs and resolves generated ViewModels in app and library tests, including the application's graph. The existing Android CI job runs this test with the baseline.
+
+Unverified Metro runtime/plugin versions, JDK 23, other Kotlin/AGP/Gradle versions, Hilt, Room and KMP combinations are rejected before output files are written. The CLI `--di` value takes precedence over YAML `di`; supply `--di metro` when loading a Metro versions file. YAML overrides are validated after CLI overrides are resolved. These restrictions apply to the experimental Android XDL profile.
 
 #### Android XDL KMP libraries
 

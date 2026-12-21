@@ -68,18 +68,20 @@ class XdlCliTest {
             "Kotlin" to "kotlin:\n  kgp: '2.4.0'\n",
             "processor" to "kotlin:\n  kotlinProcessor:\n    processor: KAPT\n",
             "processor" to "kotlin:\n  kotlinProcessor:\n    processor: KSP\n",
-            "Room" to "android:\n  roomDatabase: true\n"
+            "Room" to "android:\n  roomDatabase: true\n",
         )
         for ((reason, override) in unsupported) {
-            val profile = base.substringAfter("  jdk: '21'\n") +
-                (if (override.startsWith("project:")) "" else "project:\n  jdk: '21'\n") + override
+            val profile =
+                base.substringAfter("  jdk: '21'\n") +
+                    (if (override.startsWith("project:")) "" else "project:\n  jdk: '21'\n") + override
             file.writeText(profile)
             rejected(reason, *args, flag)
-            val yaml = if (override.startsWith("android:")) {
-                profile + "  kotlinMultiplatformLibrary: true\n"
-            } else {
-                profile + "android:\n  kotlinMultiplatformLibrary: true\n"
-            }
+            val yaml =
+                if (override.startsWith("android:")) {
+                    profile + "  kotlinMultiplatformLibrary: true\n"
+                } else {
+                    profile + "android:\n  kotlinMultiplatformLibrary: true\n"
+                }
             file.writeText(yaml)
             rejected(reason, *args)
         }
@@ -89,13 +91,104 @@ class XdlCliTest {
     }
 
     @Test
+    fun `Android XDL Metro accepts the verified profile and rejects unverified overrides before writing`() {
+        val file = root.resolve("metro.yaml")
+        val profile = "project:\n  jdk: '21'\nadditionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n"
+        val args = arrayOf("--type", "android", "--language", "xdl", "--di", "metro", "--versions-file", file.path)
+        file.writeText(profile)
+        generate("metro", *args)
+        assertTrue(root.resolve("metro/settings.gradle.xdl").readText().contains("metro true"))
+        rejected("requires Gradle", *args, "--gradle", Gradle.latest().version)
+        rejected("without Room or KMP", *args, "--room-database")
+        rejected("without Room or KMP", *args, "--android-kotlin-multiplatform-library")
+        rejected("does not support Develocity", *args, "--develocity")
+        for (override in listOf("metro: '1.6.0'", "metroPlugin: '1.6.0'", "agp: '9.5.2'")) {
+            file.writeText(profile + "android:\n  $override\n")
+            rejected("Metro requires", *args)
+        }
+        file.writeText(profile.replace("'21'", "'23'"))
+        rejected("Metro requires", *args)
+        file.writeText(profile + "kotlin:\n  kgp: '2.4.0'\n")
+        rejected("Kotlin", *args)
+        for (feature in listOf("roomDatabase", "kotlinMultiplatformLibrary")) {
+            file.writeText(profile + "android:\n  $feature: true\n")
+            rejected("without Room or KMP", *args)
+        }
+        file.writeText(profile + "kotlin:\n  kotlinProcessor:\n    processor: KAPT\n")
+        rejected("default processor settings", *args)
+        file.writeText("di: METRO\n" + profile + "android:\n  metroPlugin: 'unverified'\n")
+        rejected("Metro requires", *args)
+    }
+
+    @Test
     fun `XDL validates capabilities before writing`() {
-        rejected("--type jvm", "--language", "xdl")
+        rejected("Android XDL Hilt", "--language", "xdl")
         val jvm = arrayOf("--type", "jvm", "--language", "xdl")
         rejected("HTTPS", *jvm, "--develocity-url", "http://example.invalid")
         rejected("HTTPS", *jvm, "--develocity-url", "https://user@example.invalid")
         rejected("requires Gradle", *jvm, "--gradle", Gradle.latest().version)
         rejected("requires Gradle", *jvm, "--gradle", "9.10.0-milestone-99")
+    }
+
+    @Test
+    fun `unverified Android XDL Hilt CLI and YAML combinations fail before writing`() {
+        val file = root.resolve("versions.yaml")
+        for (language in listOf("xdl", "all")) {
+            rejected("Android XDL Hilt", "--type", "android", "--language", language, "--di", "hilt")
+            for (processor in listOf("KSP", "KAPT")) {
+                file.writeText(
+                    "di: HILT\nkotlin:\n  kotlinProcessor:\n    processor: $processor\n" +
+                        "additionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n",
+                )
+                rejected(
+                    "Android XDL Hilt",
+                    "--type",
+                    "android",
+                    "--language",
+                    language,
+                    "--versions-file",
+                    file.path,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `verified Android Hilt XDL profile generates through public CLI`() {
+        val file = root.resolve("hilt.yaml")
+        file.writeText("additionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n")
+        generate("hilt", "--type", "android", "--language", "xdl", "--di", "hilt", "--versions-file", file.path)
+        val reaction = root.resolve("hilt/build-logic/src/main/kotlin/com/logic/xdl/AndroidReactions.kt").readText()
+        assertTrue(reaction.contains("enableAggregatingTask = false"))
+        rejected("mixed formats", "--type", "android", "--language", "all", "--versions-file", file.path)
+    }
+
+    @Test
+    fun `unverified Hilt YAML versions and feature combinations leave no output`() {
+        val file = root.resolve("hilt.yaml")
+        val baseline = "additionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n"
+        val args = arrayOf("--type", "android", "--language", "xdl", "--versions-file", file.path)
+        for (override in listOf(
+            "project:\n  jdk: '21'",
+            "kotlin:\n  kgp: '2.4.0'",
+            "kotlin:\n  ksp: '2.3.3'",
+            "kotlin:\n  kotlinTest: '2.4.0'",
+            "testing:\n  junit4: '4.12'",
+            "android:\n  agp: '9.4.0'",
+            "android:\n  hilt: '2.56.2'",
+            "android:\n  hiltAandroidx: '1.2.0'",
+            "android:\n  roomDatabase: true",
+            "android:\n  kotlinMultiplatformLibrary: true",
+            "project:\n  develocityUrl: https://example.invalid"
+        )) {
+            file.writeText(baseline + override)
+            rejected("Android XDL Hilt", *args)
+        }
+        file.writeText(baseline)
+        rejected("requires Gradle", *args, "--gradle", Gradle.latest().version)
+        for (flag in listOf("--room-database", "--android-kotlin-multiplatform-library", "--develocity")) {
+            rejected("Android XDL Hilt", *args, flag)
+        }
     }
 
     @Test
