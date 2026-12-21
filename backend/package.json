@@ -3,13 +3,12 @@
     "version": "1.0.0",
     "main": "server.cjs",
     "scripts": {
-        "start": "node server.cjs"
+        "start": "node server.cjs",
+        "test": "node --test generation.test.cjs"
     },
     "dependencies": {
         "express": "^5.0.0",
         "multer": "^2.0.0",
-        "node-fetch": "^3.0.0",
-        "uuid": "^14.0.0",
         "cors": "^2.8.5"
     }
 }

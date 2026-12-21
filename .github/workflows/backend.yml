@@ -1,0 +1,30 @@
+name: Hosted project generator
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend.yml'
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            23
+            17
+      - run: ./gradlew --no-scan :cli:fatBinary
+      - run: npm install --ignore-scripts
+        working-directory: backend
+      - run: npm test
+        working-directory: backend
+        env:
+          TEST_GENERATOR_CLI: ${{ github.workspace }}/cli/projectGenerator

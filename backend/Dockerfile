@@ -1,35 +1,23 @@
-# Use Node.js base image
-FROM node:22-slim
+FROM node:22-bookworm-slim
 
-# Install Java and other dependencies
-RUN apt-get update && apt-get install -y \
-    openjdk-17-jdk \
-    curl \
-    zip \
-    unzip \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    openjdk-17-jre-headless ca-certificates curl zip \
     && rm -rf /var/lib/apt/lists/*
 
-# Create app directory
 WORKDIR /usr/src/app
-
-# Copy files
 COPY package*.json ./
-RUN npm install
+RUN npm install --omit=dev
 COPY . .
 
-# Download CLI
-RUN curl -L https://github.com/cdsap/ProjectGenerator/releases/download/v0.7.4/projectGenerator \
-  --output /usr/local/bin/projectGenerator && \
-  chmod 0755 /usr/local/bin/projectGenerator
+# A locally staged fat binary lets the backend track the CLI before the next release.
+ARG GENERATOR_VERSION=v0.7.4
+RUN if [ -f projectGenerator ]; then \
+      mv projectGenerator /usr/local/bin/projectGenerator; \
+    else \
+      curl -fsSL "https://github.com/cdsap/ProjectGenerator/releases/download/${GENERATOR_VERSION}/projectGenerator" \
+        -o /usr/local/bin/projectGenerator; \
+    fi && chmod 0755 /usr/local/bin/projectGenerator && projectGenerator --help >/dev/null
 
-# Expose expected Cloud Run port
 ENV PORT=8080
 EXPOSE 8080
-
-# Add debugging
-RUN ls -la && pwd
-RUN which node
-RUN node --version
-
-# Start the server with explicit node command
 CMD ["node", "server.cjs"]
