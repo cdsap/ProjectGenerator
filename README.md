@@ -211,7 +211,7 @@ own SDK-backed E2E evidence before they can be enabled.
 
 #### Android XDL validation
 
-The experimental Android profile requires explicit `--di none` and a versions file disabling optional plugins. Use a fresh output directory.
+The experimental Android profile requires explicit `--di none` or `--di metro` and a versions file disabling optional plugins. Use a fresh output directory.
 
 ```bash
 printf 'project:\n  jdk: "21"\nadditionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n' > android-xdl.yaml
@@ -221,9 +221,13 @@ cd ./projects_generated/android-xdl
 ./gradlew --no-scan assembleDebug testDebugUnitTest lintDebug
 ```
 
-The hosted generator remains JVM-only for XDL. The CI fixture uses an app and three Compose libraries with no DI, Room, KMP, Develocity or additional plugins.
+The hosted generator remains JVM-only for XDL. The CI fixtures use an app and three Compose libraries, with either no DI or Metro, without Room, KMP, Develocity or additional plugins.
 
 Run `./gradlew --no-scan :project-generator:test --tests '*XdlAndroidE2EValidationTest'` with Temurin 21 and 23 installed, Android SDK platform 37.1 and Build Tools 37.0.0. The generated build targets JDK 21 with Gradle 9.10.0-milestone-2, AGP 9.5.3 and Kotlin 2.5.0. It runs `assembleDebug testDebugUnitTest lintDebug` and checks the APK resource table, a library AAR, lint reports and executed tests for both module types.
+
+For Metro, use the same command and YAML above with `--di metro`. The supported Metro profile pins both `android.metro` (runtime) and `android.metroPlugin` to **1.6.1**, Kotlin and kotlin-test **2.5.0**, AGP **9.5.3**, Gradle **9.10.0-milestone-2**, and `project.jdk: "21"`, with SDK platform **37.1** and Build Tools **37.0.0**. Metro's compiler plugin is applied to both Android application and library modules; Hilt and KSP are not applied. The generated application owns an `AppGraph` created with `createGraph()`, and generated classes use Metro constructor injection. The SDK-backed Metro E2E test additionally creates graphs and resolves generated ViewModels in app and library tests, including the application's graph. The existing Android CI job runs this test with the baseline.
+
+Unverified Metro runtime/plugin versions, JDK 23, other Kotlin/AGP/Gradle versions, Hilt, Room and KMP combinations are rejected before output files are written. The CLI `--di` value takes precedence over YAML `di`; supply `--di metro` when loading a Metro versions file. YAML overrides are validated after CLI overrides are resolved. These restrictions apply to the experimental Android XDL profile.
 
 ## `output-dir`
 Optional output directory for the generated project.

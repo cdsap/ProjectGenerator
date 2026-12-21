@@ -1,5 +1,6 @@
 package io.github.cdsap.projectgenerator.generator.xdl
 
+import io.github.cdsap.projectgenerator.model.DependencyInjection
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -12,6 +13,48 @@ class XdlAndroidE2EValidationTest {
     @Test
     fun `generated Android XDL assembles app and libraries and runs tests and lint`(@TempDir root: File) {
         AndroidXdlFixture.write(root)
+        verifyBuild(root)
+    }
+
+    @Test
+    fun `Metro creates graphs and injects generated app and library classes`(@TempDir root: File) {
+        AndroidXdlFixture.write(root, AndroidXdlFixture.versions.copy(di = DependencyInjection.METRO))
+        for ((module, namespace, number) in listOf(Triple("application/app", "app", 4), Triple("feature/screen", "screen", 3))) {
+            val source = root.resolve("$module/src/test/kotlin/com/awesomeapp/$namespace/MetroGraphTest.kt")
+            source.parentFile.mkdirs()
+            source.writeText(
+                """
+                package com.awesomeapp.$namespace
+
+                import dev.zacsweers.metro.DependencyGraph
+                import dev.zacsweers.metro.createGraph
+                import org.junit.Assert.assertNotNull
+                import org.junit.Test
+                import org.junit.runner.RunWith
+                import org.robolectric.RobolectricTestRunner
+                import org.robolectric.annotation.Config
+                ${if (namespace == "app") "import androidx.test.core.app.ApplicationProvider" else ""}
+
+                @DependencyGraph
+                interface TestGraph {
+                    val viewModel: Viewmodel${number}_1
+                }
+
+                @RunWith(RobolectricTestRunner::class)
+                @Config(sdk = [36])
+                class MetroGraphTest {
+                    @Test fun injectGeneratedViewModel() {
+                        assertNotNull(createGraph<TestGraph>().viewModel)
+                        ${if (namespace == "app") "assertNotNull(ApplicationProvider.getApplicationContext<MainApplication>().graph.viewModel)" else ""}
+                    }
+                }
+                """.trimIndent()
+            )
+        }
+        verifyBuild(root, metro = true)
+    }
+
+    private fun verifyBuild(root: File, metro: Boolean = false) {
         val log = root.resolve("android-build.log")
         val result = ProcessBuilder(
             root.resolve("gradlew").absolutePath,
@@ -45,6 +88,13 @@ class XdlAndroidE2EValidationTest {
                     suite.getAttribute("tests").toInt() - suite.getAttribute("skipped").toInt()
                 }
             assertTrue(executed > 0, "No Android local tests executed in $module")
+            if (metro) {
+                val graphTest = module.resolve("test-results/testDebugUnitTest").walk()
+                    .single { it.name.endsWith(".MetroGraphTest.xml") }
+                val suite = parser.parse(graphTest).documentElement
+                assertEquals("1", suite.getAttribute("tests"), graphTest.path)
+                assertEquals("0", suite.getAttribute("skipped"), graphTest.path)
+            }
         }
     }
 }

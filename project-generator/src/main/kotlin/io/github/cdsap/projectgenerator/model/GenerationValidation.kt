@@ -7,6 +7,18 @@ internal fun unsupportedXdlGradle(value: String) = GenerationValidationException
         "Requested $value. Use --gradle ${Gradle.supportedXdl().first().version}."
 )
 
+internal fun validateAndroidXdlMetro(versions: Versions) {
+    if (versions.di == DependencyInjection.METRO &&
+        (versions.android.metro != "1.6.1" || versions.android.metroPlugin != "1.6.1" ||
+            versions.android.agp != "9.5.3" || versions.kotlin.kgp != "2.5.0" || versions.project.jdk != "21")
+    ) {
+        throw GenerationValidationException(
+            "Android XDL Metro requires runtime and plugin 1.6.1, AGP 9.5.3, Kotlin 2.5.0 and project.jdk 21. " +
+                "Other combinations have no SDK-backed E2E evidence."
+        )
+    }
+}
+
 fun validateGeneration(
     language: Language,
     type: TypeProjectRequested,
@@ -33,7 +45,8 @@ fun validateGeneration(
         if (type == TypeProjectRequested.ANDROID) {
             when (versions.di) {
                 DependencyInjection.HILT -> validateAndroidXdlHilt(versions, develocity)
-                DependencyInjection.NONE -> {
+                DependencyInjection.METRO, DependencyInjection.NONE -> {
+                    validateAndroidXdlMetro(versions)
                     if (versions.android.roomDatabase || versions.android.kotlinMultiplatformLibrary) {
                         throw GenerationValidationException("Android XDL requires no Room or KMP. For JVM use --type jvm.")
                     }
@@ -47,7 +60,8 @@ fun validateGeneration(
                     }
                 }
                 else -> throw GenerationValidationException(
-                    "Android XDL supports only the verified --di none and --di hilt profiles. Use --language kts for other profiles."
+                    "Android XDL supports only the verified --di none, --di hilt and --di metro profiles. " +
+                        "Use --language kts for other profiles."
                 )
             }
         }

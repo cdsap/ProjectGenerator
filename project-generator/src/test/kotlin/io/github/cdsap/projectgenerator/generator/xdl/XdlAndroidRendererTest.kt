@@ -18,6 +18,7 @@ internal object AndroidXdlFixture {
         additionalBuildGradleRootPlugins = emptyList(),
         additionalSettingsPlugins = emptyList()
     )
+    val metroVersions = versions.copy(di = DependencyInjection.METRO)
     val hiltVersions = versions.copy(di = DependencyInjection.HILT, project = versions.project.copy(jdk = "23"))
     private val leaf = ProjectGraph("module_0_1", 0, emptyList(), TypeProject.ANDROID_LIB, 10)
     private val mid = ProjectGraph("module_1_2", 1, listOf(leaf), TypeProject.ANDROID_LIB, 10)
@@ -38,6 +39,28 @@ internal object AndroidXdlFixture {
 }
 
 class XdlAndroidRendererTest {
+    @Test
+    fun `Metro wires compiler and runtime into Android apps and libraries without Hilt`(@TempDir root: File) {
+        AndroidXdlFixture.write(root, AndroidXdlFixture.metroVersions)
+        val settings = root.resolve("settings.gradle.xdl").readText()
+        assertTrue(settings.contains("metro true"))
+        assertTrue(settings.contains("dev.zacsweers.metro:runtime:1.6.1"))
+        val build = root.resolve("build-logic/build.gradle.xdl").readText()
+        assertTrue(build.contains("dev.zacsweers.metro:gradle-plugin:1.6.1"))
+        val reaction = root.resolve("build-logic/src/main/kotlin/com/logic/xdl/AndroidReactions.kt").readText()
+        assertTrue(reaction.contains("pluginManager.apply(\"dev.zacsweers.metro\")"))
+        val application = root.resolve("application/app/src/main").walk()
+            .single { it.name == "MainApplication.kt" }.readText()
+        assertTrue(application.contains("createGraph()"))
+        assertTrue(application.contains("@DependencyGraph"))
+        for (module in listOf("application/app", "feature/screen")) {
+            val sources = root.resolve("$module/src/main").walk().filter { it.extension == "kt" }.map { it.readText() }.toList()
+            assertTrue(sources.any { it.contains("dev.zacsweers.metro.Inject") })
+            assertFalse(sources.any { it.contains("dagger.hilt") || it.contains("javax.inject") })
+        }
+        assertFalse(settings.contains("hilt", ignoreCase = true))
+    }
+
     @Test
     fun `Hilt candidate wires processors and plugins for app and libraries`(
         @TempDir root: File,
@@ -114,7 +137,6 @@ class XdlAndroidRendererTest {
     fun `unsupported profiles fail before writing`(@TempDir root: File) {
         val versions = AndroidXdlFixture.versions
         listOf(
-            versions.copy(di = DependencyInjection.METRO),
             versions.copy(android = versions.android.copy(roomDatabase = true)),
             versions.copy(android = versions.android.copy(kotlinMultiplatformLibrary = true)),
             versions.copy(android = versions.android.copy(agp = "8.13.0"))
