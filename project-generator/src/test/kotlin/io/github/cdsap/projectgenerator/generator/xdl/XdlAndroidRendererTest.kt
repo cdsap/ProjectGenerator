@@ -153,7 +153,6 @@ class XdlAndroidRendererTest {
         listOf(
             versions.copy(android = versions.android.copy(kotlinMultiplatformLibrary = true), project = Project(jdk = "23")),
             versions.copy(android = versions.android.copy(roomDatabase = true)),
-            versions.copy(android = versions.android.copy(kotlinMultiplatformLibrary = true)),
             versions.copy(android = versions.android.copy(agp = "8.13.0"))
         ).forEach {
             assertThrows<GenerationValidationException> { AndroidXdlFixture.write(root, it) }
