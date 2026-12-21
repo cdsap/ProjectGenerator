@@ -15,18 +15,8 @@ fun validateGeneration(
     develocity: Boolean
 ) {
     if (language.includesXdl) {
-        if (type == TypeProjectRequested.ANDROID && versions.di == DependencyInjection.HILT) {
-            if (language != Language.XDL) {
-                throw GenerationValidationException("Android XDL Hilt is verified for --language xdl only; mixed formats are unverified.")
-            }
-            if (gradle !in Gradle.supportedXdl()) throw unsupportedXdlGradle(gradle.version)
-            validateAndroidXdlHilt(versions, develocity)
-            return
-        }
-        if (type != TypeProjectRequested.JVM) {
-            throw GenerationValidationException(
-                "Android XDL supports only the verified --di hilt profile. Use --type jvm or --language kts for other profiles."
-            )
+        if (type != TypeProjectRequested.JVM && language == Language.ALL) {
+            throw GenerationValidationException("--language all supports JVM only. Use --type jvm or --language kts.")
         }
         if (gradle !in Gradle.supportedXdl()) {
             throw unsupportedXdlGradle(gradle.version)
@@ -39,6 +29,27 @@ fun validateGeneration(
                 "XDL requires project.jdk 21 or 23, Kotlin and kotlinTest 2.5.0, and JUnit 4.13.2. " +
                     "Remove incompatible YAML overrides or use --language kts."
             )
+        }
+        if (type == TypeProjectRequested.ANDROID) {
+            when (versions.di) {
+                DependencyInjection.HILT -> validateAndroidXdlHilt(versions, develocity)
+                DependencyInjection.NONE -> {
+                    if (versions.android.roomDatabase || versions.android.kotlinMultiplatformLibrary) {
+                        throw GenerationValidationException("Android XDL requires no Room or KMP. For JVM use --type jvm.")
+                    }
+                    if (develocity) throw GenerationValidationException("Android XDL does not support Develocity.")
+                    if (versions.additionalSettingsPlugins.isNotEmpty() ||
+                        versions.additionalBuildGradleRootPlugins.isNotEmpty()
+                    ) {
+                        throw GenerationValidationException(
+                            "Set additionalSettingsPlugins: [] and additionalBuildGradleRootPlugins: [] in your Android XDL versions file."
+                        )
+                    }
+                }
+                else -> throw GenerationValidationException(
+                    "Android XDL supports only the verified --di none and --di hilt profiles. Use --language kts for other profiles."
+                )
+            }
         }
         val defaults = Versions()
         if (versions.additionalBuildGradleRootPlugins.size > 1 || versions.additionalSettingsPlugins.size > 1 ||

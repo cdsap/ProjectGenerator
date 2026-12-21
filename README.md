@@ -48,7 +48,7 @@ Then, you can use the versions.yaml in the `generate-project` command:
 - `--shape`: triangle, rhombus, flat, rectangle, middle_bottleneck, inverse_triangle (default: rectangle)
 - `--modules` (required): Number of modules to create
 - `--layers`: Number of layers (default: 5)
-- `--language`: kts (default), groovy, both, xdl and all (experimental XDL)
+- `--language`: kts (default), groovy, both, xdl (experimental JVM and Android) and all (experimental JVM)
 - `--type`: android (default), jvm
 - `--di`: hilt (default), metro, none
 - `--classes-module`: Number of classes per module (minimum/default: 10)
@@ -208,6 +208,22 @@ own SDK-backed E2E evidence before they can be enabled.
 ```kotlin
 ./projectGenerator  generate-project  --shape triangle --layers 5 --modules 100 --language groovy
 ```
+
+#### Android XDL validation
+
+The experimental Android profile requires explicit `--di none` and a versions file disabling optional plugins. Use a fresh output directory.
+
+```bash
+printf 'project:\n  jdk: "21"\nadditionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n' > android-xdl.yaml
+./projectGenerator generate-project --type android --language xdl --di none --modules 6 --layers 3 \
+  --versions-file android-xdl.yaml --generate-unit-test --output-dir ./projects_generated/android-xdl
+cd ./projects_generated/android-xdl
+./gradlew --no-scan assembleDebug testDebugUnitTest lintDebug
+```
+
+The hosted generator remains JVM-only for XDL. The CI fixture uses an app and three Compose libraries with no DI, Room, KMP, Develocity or additional plugins.
+
+Run `./gradlew --no-scan :project-generator:test --tests '*XdlAndroidE2EValidationTest'` with Temurin 21 and 23 installed, Android SDK platform 37.1 and Build Tools 37.0.0. The generated build targets JDK 21 with Gradle 9.10.0-milestone-2, AGP 9.5.3 and Kotlin 2.5.0. It runs `assembleDebug testDebugUnitTest lintDebug` and checks the APK resource table, a library AAR, lint reports and executed tests for both module types.
 
 ## `output-dir`
 Optional output directory for the generated project.
