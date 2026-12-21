@@ -84,6 +84,29 @@ jobs:
         with:
           name: xdl-hilt-ksp2-results
           path: project-generator/build/test-results/test
+  xdl-room-ksp2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            23
+            21
+      - name: Install Android SDK 37.1 with existing runner licenses
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" </dev/null
+          test -s "$ANDROID_HOME/platforms/android-37.1/android.jar"
+      - name: Verify Room 2.8.5 with KSP2 2.3.4, schemas, DAOs and database tests
+        run: ./gradlew --no-scan :project-generator:test --tests '*XdlRoomE2EValidationTest'
+      - name: Retain Room KSP2 validation results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: xdl-room-ksp2-results
+          path: project-generator/build/test-results/test
   unit-tests:
     strategy:
       matrix:

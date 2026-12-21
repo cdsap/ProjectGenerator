@@ -40,6 +40,23 @@ internal object AndroidXdlFixture {
 
 class XdlAndroidRendererTest {
     @Test
+    fun `Room KSP2 candidate wires compiler runtime schemas and tests`(@TempDir root: File) {
+        val versions = AndroidXdlFixture.versions.copy(android = AndroidXdlFixture.versions.android.copy(roomDatabase = true))
+        AndroidXdlFixture.write(root, versions)
+        val settings = root.resolve("settings.gradle.xdl").readText()
+        assertTrue(settings.contains("room true"))
+        assertTrue(settings.contains("androidx.room:room-runtime:2.8.5"))
+        assertTrue(settings.contains("androidx.room:room-testing:2.8.5"))
+        val buildLogic = root.resolve("build-logic/build.gradle.xdl").readText()
+        assertTrue(buildLogic.contains("androidx.room:room-gradle-plugin:2.8.5"))
+        assertTrue(buildLogic.contains("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.4"))
+        val reaction = root.resolve("build-logic/src/main/kotlin/com/logic/xdl/AndroidReactions.kt").readText()
+        assertTrue(reaction.contains("apply(\"androidx.room\")"))
+        assertTrue(reaction.contains("schemaDirectory"))
+        assertTrue(reaction.contains("add(\"ksp\", \"androidx.room:room-compiler:2.8.5\")"))
+    }
+
+    @Test
     fun `KMP libraries use androidMain and host tests with an Android app consumer`(@TempDir root: File) {
         val versions = AndroidXdlFixture.versions
         AndroidXdlFixture.write(root, versions.copy(android = versions.android.copy(kotlinMultiplatformLibrary = true)))
@@ -151,8 +168,16 @@ class XdlAndroidRendererTest {
     fun `unsupported profiles fail before writing`(@TempDir root: File) {
         val versions = AndroidXdlFixture.versions
         listOf(
+            versions.copy(
+                android = versions.android.copy(roomDatabase = true),
+                kotlin = versions.kotlin.copy(kotlinProcessor = KotlinProcessor(Processor.KSP)),
+            ),
+            versions.copy(
+                android = versions.android.copy(roomDatabase = true),
+                kotlin = versions.kotlin.copy(kotlinProcessor = KotlinProcessor(Processor.KAPT)),
+            ),
+            versions.copy(android = versions.android.copy(roomDatabase = true, room = "2.8.4")),
             versions.copy(android = versions.android.copy(kotlinMultiplatformLibrary = true), project = Project(jdk = "23")),
-            versions.copy(android = versions.android.copy(roomDatabase = true)),
             versions.copy(android = versions.android.copy(agp = "8.13.0"))
         ).forEach {
             assertThrows<GenerationValidationException> { AndroidXdlFixture.write(root, it) }

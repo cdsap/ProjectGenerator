@@ -244,6 +244,14 @@ The supported KMP tuple is Gradle **9.10.0-milestone-2**, AGP **9.5.3**, Kotlin 
 
 Run `./gradlew --no-scan :project-generator:test --tests '*XdlAndroidKmpE2EValidationTest'` with the same SDK and JDK installations. This SDK-backed test assembles three KMP library AARs and their Android app consumer, checks compiled library classes, packaged library resources and the APK resource table, then invokes `testAndroidHostTest` separately for each library. Every library must report a nonzero number of passing tests in XML, with zero failures or errors. Assembly alone does not establish host-test support.
 
+#### Android XDL Room
+
+Add `--room-database` to an Android XDL command using either `--di none` with JDK 21 or the verified `--di hilt` profile with JDK 23. The supported tuple is Room **2.8.5**, KSP2 **2.3.4**, AGP **9.5.3**, Kotlin and kotlin-test **2.5.0**, Gradle **9.10.0-milestone-2**, and JUnit **4.13.2**. It requires no KMP or Develocity and empty additional plugin lists.
+
+The Room Gradle plugin exports JSON schemas for every generated database. The SDK-backed `XdlRoomE2EValidationTest` independently verifies plain Room and Room plus Hilt by assembling the application and libraries, checking generated DAO implementations and schemas, and requiring nonzero passing database tests with zero failures or errors.
+
+KSP1 and KAPT Room profiles remain disabled for Android XDL because they do not have equivalent evidence on this Kotlin/AGP tuple. Requests using either processor fail before files are written; use `--language kts` for those profiles.
+
 ## `output-dir`
 Optional output directory for the generated project.
 

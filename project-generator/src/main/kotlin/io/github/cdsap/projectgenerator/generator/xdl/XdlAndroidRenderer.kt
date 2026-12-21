@@ -10,6 +10,7 @@ import io.github.cdsap.projectgenerator.model.TypeProject
 import io.github.cdsap.projectgenerator.model.Versions
 import io.github.cdsap.projectgenerator.model.validateAndroidXdlHilt
 import io.github.cdsap.projectgenerator.model.validateAndroidXdlMetro
+import io.github.cdsap.projectgenerator.model.validateAndroidXdlRoom
 import java.io.File
 
 internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameMaps) {
@@ -22,11 +23,11 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
         }
         if (versions.di == DependencyInjection.HILT) validateAndroidXdlHilt(versions, false)
         if (versions.di == DependencyInjection.METRO) validateAndroidXdlMetro(versions)
+        if (versions.android.roomDatabase) validateAndroidXdlRoom(versions, false)
         if (versions.di !in setOf(DependencyInjection.NONE, DependencyInjection.HILT, DependencyInjection.METRO) ||
-            versions.android.roomDatabase ||
             versions.kotlin.kotlinProcessor.processor != Processor.KSP2
         ) {
-            throw GenerationValidationException("Android XDL candidates require --di none, hilt or metro, no Room, and KSP2 processor settings.")
+            throw GenerationValidationException("Android XDL candidates require --di none, hilt or metro and KSP2 processor settings.")
         }
         if (versions.android.agp != "9.5.3" || versions.kotlin.kgp != "2.5.0" || versions.project.jdk !in setOf("21", "23")) {
             throw GenerationValidationException("Android XDL requires AGP 9.5.3, Kotlin 2.5.0 and JDK 21 or 23.")
@@ -65,6 +66,7 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
             appendLine("  ]")
             appendLine("  defaults [AndroidDefaults {")
             appendLine("    metro ${versions.di == DependencyInjection.METRO}")
+            appendLine("    room ${versions.android.roomDatabase}")
             appendLine("    javaVersion ${versions.project.jdk.toInt()}")
             appendLine("    compileSdk 37")
             appendLine("    minorApi 1")
@@ -101,21 +103,24 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
             file.writeText(
                 template.replace("@kgp@", versions.kotlin.kgp).replace("@agp@", versions.android.agp)
                     .replace("@metroPlugin@", metroPlugin)
-                    .replace("@hiltDependencies@", hiltDependencies(versions))
+                    .replace("@processorDependencies@", processorDependencies(versions))
                     .replace("@hiltConfiguration@", hiltConfiguration(versions))
+                    .replace("@roomConfiguration@", roomConfiguration(versions))
             )
         }
     }
 
-    private fun hiltDependencies(versions: Versions): String =
-        if (versions.di == DependencyInjection.HILT) {
-            """
-            "com.google.devtools.ksp:symbol-processing-gradle-plugin:${versions.kotlin.ksp}",
-            "com.google.dagger:hilt-android-gradle-plugin:${versions.android.hilt}",
-            """.trimIndent()
-        } else {
-            ""
+    private fun processorDependencies(versions: Versions): String = buildString {
+        if (versions.di == DependencyInjection.HILT || versions.android.roomDatabase) {
+            appendLine("\"com.google.devtools.ksp:symbol-processing-gradle-plugin:${versions.kotlin.ksp}\",")
         }
+        if (versions.di == DependencyInjection.HILT) {
+            appendLine("\"com.google.dagger:hilt-android-gradle-plugin:${versions.android.hilt}\",")
+        }
+        if (versions.android.roomDatabase) {
+            appendLine("\"androidx.room:room-gradle-plugin:${versions.android.room}\",")
+        }
+    }.trimEnd()
 
     private fun hiltConfiguration(versions: Versions): String =
         if (versions.di == DependencyInjection.HILT) {
@@ -129,6 +134,21 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
                 add("implementation", "androidx.hilt:hilt-work:${versions.android.hiltAandroidx}")
                 add("ksp", "com.google.dagger:hilt-compiler:${versions.android.hilt}")
                 add("ksp", "androidx.hilt:hilt-compiler:${versions.android.hiltAandroidx}")
+            }
+            """.trimIndent().prependIndent("    ")
+        } else {
+            ""
+        }
+
+    private fun roomConfiguration(versions: Versions): String =
+        if (versions.android.roomDatabase) {
+            """
+            project.pluginManager.apply("com.google.devtools.ksp")
+            project.pluginManager.apply("androidx.room")
+            project.extensions.getByType(androidx.room.gradle.RoomExtension::class.java)
+                .schemaDirectory(project.layout.projectDirectory.dir("schemas").asFile.path)
+            with(project.dependencies) {
+                add("ksp", "androidx.room:room-compiler:${versions.android.room}")
             }
             """.trimIndent().prependIndent("    ")
         } else {
@@ -167,8 +187,14 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
 
     private fun dependencies(versions: Versions): Map<String, List<String>> = with(versions) {
         val metroRuntime = if (di == DependencyInjection.METRO) listOf("dev.zacsweers.metro:runtime:${android.metro}") else emptyList()
+        val roomRuntime = if (android.roomDatabase) {
+            listOf("androidx.room:room-runtime:${android.room}", "androidx.room:room-ktx:${android.room}")
+        } else {
+            emptyList()
+        }
+        val roomTesting = if (android.roomDatabase) listOf("androidx.room:room-testing:${android.room}") else emptyList()
         mapOf(
-            "implementation" to metroRuntime + listOf(
+            "implementation" to metroRuntime + roomRuntime + listOf(
                 "androidx.core:core-ktx:${android.androidxCore}",
                 "androidx.appcompat:appcompat:${android.appcompat}",
                 "com.google.android.material:material:${android.material}",
@@ -191,7 +217,7 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
                 "androidx.lifecycle:lifecycle-viewmodel-compose:${android.lifecycle}"
             ),
             "debugImplementation" to listOf("androidx.compose.ui:ui-tooling", "androidx.compose.ui:ui-test-manifest"),
-            "testImplementation" to listOf(
+            "testImplementation" to roomTesting + listOf(
                 "junit:junit:${testing.junit4}",
                 "org.junit.vintage:junit-vintage-engine:${testing.junit5}",
                 "org.jetbrains.kotlinx:kotlinx-coroutines-test:${kotlin.coroutines}",
