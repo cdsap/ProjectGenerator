@@ -61,6 +61,27 @@ jobs:
           cd ./projects_generated/android-xdl
           ./gradlew --no-scan --max-workers=2 assembleDebug testDebugUnitTest lintDebug
 
+  xdl-hilt-ksp2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '23'
+      - name: Install Android SDK 37.1 with existing runner licenses
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" </dev/null
+          test -s "$ANDROID_HOME/platforms/android-37.1/android.jar"
+      - name: Verify XDL Hilt 2.60.1 with KSP2 2.3.4 and processor-side aggregation
+        run: ./gradlew --no-scan :project-generator:test --tests '*XdlHiltE2EValidationTest'
+      - name: Retain Hilt KSP2 validation results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: xdl-hilt-ksp2-results
+          path: project-generator/build/test-results/test
   unit-tests:
     strategy:
       matrix:

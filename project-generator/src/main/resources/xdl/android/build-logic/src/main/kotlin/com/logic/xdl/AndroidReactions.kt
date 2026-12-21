@@ -75,4 +75,5 @@ private fun configureAndroid(project: Project, android: CommonExtension, data: A
         data.projects().getOrElse(emptyList()).forEach { add("implementation", project(mapOf("path" to it))) }
         data.testProjects().getOrElse(emptyList()).forEach { add("testImplementation", project(mapOf("path" to it))) }
     }
+@hiltConfiguration@
 }
