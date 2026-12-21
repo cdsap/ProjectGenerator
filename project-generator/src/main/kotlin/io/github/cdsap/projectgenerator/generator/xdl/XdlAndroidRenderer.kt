@@ -11,12 +11,14 @@ import io.github.cdsap.projectgenerator.model.Versions
 import java.io.File
 
 internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameMaps) {
+    private var kmpLibraries = false
+
     override fun validate(nodes: List<ProjectGraph>, projectName: String, projectRootPath: String, versions: Versions) {
         super.validate(nodes, projectName, projectRootPath, versions)
         if (versions.di != DependencyInjection.NONE || versions.android.roomDatabase ||
-            versions.android.kotlinMultiplatformLibrary || versions.kotlin.kotlinProcessor.processor != Processor.KSP2
+            versions.kotlin.kotlinProcessor.processor != Processor.KSP2
         ) {
-            throw GenerationValidationException("Android XDL requires --di none, no Room or KMP, and default processor settings.")
+            throw GenerationValidationException("Android XDL requires --di none, no Room, and default processor settings.")
         }
         if (versions.android.agp != "9.5.3" || versions.kotlin.kgp != "2.5.0" || versions.project.jdk !in setOf("21", "23")) {
             throw GenerationValidationException("Android XDL requires AGP 9.5.3, Kotlin 2.5.0 and JDK 21 or 23.")
@@ -26,6 +28,10 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
         ) {
             throw GenerationValidationException("Disable additional plugins and Develocity for the Android XDL baseline.")
         }
+        if (versions.android.kotlinMultiplatformLibrary && versions.project.jdk != "21") {
+            throw GenerationValidationException("Android XDL KMP libraries require the verified JDK 21 toolchain. Set project.jdk: '21'.")
+        }
+        kmpLibraries = versions.android.kotlinMultiplatformLibrary
         nodes.forEach {
             if (it.type != TypeProject.ANDROID_APP && it.type != TypeProject.ANDROID_LIB) {
                 throw GenerationValidationException("Expected Android module: ${it.id}")
@@ -88,7 +94,7 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
         val app = node.type == TypeProject.ANDROID_APP
         val direct = node.nodes.filter { it.layer != node.layer }.map(::path).distinct()
         val content = buildString {
-            appendLine(if (app) "androidApplication {" else "androidLibrary {")
+            appendLine(if (app) "androidApplication {" else if (kmpLibraries) "androidKmpLibrary {" else "androidLibrary {")
             appendLine("  namespace ${literal(namespace(node))}")
             if (app) appendLine("  applicationId ${literal(namespace(node))}")
             if (direct.isNotEmpty()) appendLine("  projects [${direct.joinToString(transform = ::literal)}]")

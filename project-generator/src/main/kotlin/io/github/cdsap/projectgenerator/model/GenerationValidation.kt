@@ -31,10 +31,8 @@ fun validateGeneration(
             )
         }
         if (type == TypeProjectRequested.ANDROID) {
-            if (versions.di != DependencyInjection.NONE || versions.android.roomDatabase ||
-                versions.android.kotlinMultiplatformLibrary
-            ) {
-                throw GenerationValidationException("Android XDL requires --di none without Room or KMP. For JVM use --type jvm.")
+            if (versions.di != DependencyInjection.NONE || versions.android.roomDatabase) {
+                throw GenerationValidationException("Android XDL requires --di none without Room. For JVM use --type jvm.")
             }
             if (develocity) throw GenerationValidationException("Android XDL does not support Develocity.")
             if (versions.additionalSettingsPlugins.isNotEmpty() || versions.additionalBuildGradleRootPlugins.isNotEmpty()) {

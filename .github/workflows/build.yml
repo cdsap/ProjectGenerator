@@ -51,6 +51,8 @@ jobs:
           test -s "$ANDROID_HOME/platforms/android-37.1/android.jar"
       - name: Build and test the internal XDL Android baseline
         run: ./gradlew --no-scan :project-generator:test --tests '*XdlAndroidE2EValidationTest'
+      - name: Verify XDL KMP libraries and independent host tests
+        run: ./gradlew --no-scan :project-generator:test --tests '*XdlAndroidKmpE2EValidationTest'
 
       - name: Verify packaged Android XDL generation
         run: |
