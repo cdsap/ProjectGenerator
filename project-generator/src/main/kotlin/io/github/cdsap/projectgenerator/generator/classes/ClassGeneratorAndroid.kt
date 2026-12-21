@@ -450,7 +450,7 @@ class ClassGeneratorAndroid(
             |import androidx.room.Database
             |import androidx.room.RoomDatabase
             |
-            |@Database(entities = [$entityClass::class], version = 1, exportSchema = false)
+            |@Database(entities = [$entityClass::class], version = 1, exportSchema = true)
             |abstract class $className : RoomDatabase() {
             |    abstract fun dao(): $daoClass
             |}

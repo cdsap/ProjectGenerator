@@ -19,6 +19,27 @@ internal fun validateAndroidXdlMetro(versions: Versions) {
     }
 }
 
+internal fun validateAndroidXdlRoom(versions: Versions, develocity: Boolean) {
+    val expectedJdk = if (versions.di == DependencyInjection.HILT) "23" else "21"
+    if (versions.android.room != "2.8.5" || versions.android.agp != "9.5.3" ||
+        versions.kotlin.kgp != "2.5.0" || versions.kotlin.ksp != "2.3.4" ||
+        versions.kotlin.kotlinProcessor.processor != Processor.KSP2 || versions.project.jdk != expectedJdk
+    ) {
+        throw GenerationValidationException(
+            "Android XDL Room requires Room 2.8.5, KSP2 2.3.4, AGP 9.5.3, Kotlin 2.5.0 and " +
+                "project.jdk $expectedJdk for --di ${versions.di.name.lowercase()}. KSP1 and KAPT remain disabled."
+        )
+    }
+    if (versions.di !in setOf(DependencyInjection.NONE, DependencyInjection.HILT) ||
+        versions.android.kotlinMultiplatformLibrary || develocity || versions.project.develocityUrl.isNotBlank() ||
+        versions.additionalSettingsPlugins.isNotEmpty() || versions.additionalBuildGradleRootPlugins.isNotEmpty()
+    ) {
+        throw GenerationValidationException(
+            "Android XDL Room supports only --di none or --di hilt, no KMP or Develocity, and empty additional plugin lists."
+        )
+    }
+}
+
 fun validateGeneration(
     language: Language,
     type: TypeProjectRequested,
@@ -47,11 +68,14 @@ fun validateGeneration(
                 throw GenerationValidationException("Android XDL KMP libraries require --di none.")
             }
             when (versions.di) {
-                DependencyInjection.HILT -> validateAndroidXdlHilt(versions, develocity)
+                DependencyInjection.HILT -> {
+                    validateAndroidXdlHilt(versions, develocity)
+                    if (versions.android.roomDatabase) validateAndroidXdlRoom(versions, develocity)
+                }
                 DependencyInjection.METRO, DependencyInjection.NONE -> {
                     validateAndroidXdlMetro(versions)
                     if (versions.android.roomDatabase) {
-                        throw GenerationValidationException("Android XDL requires no Room. For JVM use --type jvm.")
+                        validateAndroidXdlRoom(versions, develocity)
                     }
                     if (versions.android.kotlinMultiplatformLibrary && versions.project.jdk != "21") {
                         throw GenerationValidationException("Android XDL KMP libraries require the verified JDK 21 toolchain.")
@@ -115,12 +139,12 @@ internal fun validateAndroidXdlHilt(versions: Versions, develocity: Boolean) {
                 "Kotlin/kotlinTest 2.5.0, JUnit 4.13.2 and JDK 23. Other combinations are unverified; use --language kts."
         )
     }
-    if (versions.android.roomDatabase || versions.android.kotlinMultiplatformLibrary || develocity ||
+    if (versions.android.kotlinMultiplatformLibrary || develocity ||
         versions.project.develocityUrl.isNotBlank() || versions.additionalSettingsPlugins.isNotEmpty() ||
         versions.additionalBuildGradleRootPlugins.isNotEmpty()
     ) {
         throw GenerationValidationException(
-            "Android XDL Hilt requires no Room, KMP or Develocity and empty additionalSettingsPlugins " +
+            "Android XDL Hilt requires no KMP or Develocity and empty additionalSettingsPlugins " +
                 "and additionalBuildGradleRootPlugins in YAML. Use --language kts for other profiles."
         )
     }

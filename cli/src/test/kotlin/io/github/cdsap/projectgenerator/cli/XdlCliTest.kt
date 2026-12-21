@@ -44,8 +44,28 @@ class XdlCliTest {
         val android = arrayOf("--type", "android", "--language", "xdl")
         rejected("--di none", *android, "--di", "hilt")
         val file = root.resolve("versions.yaml")
-        file.writeText("android:\n  roomDatabase: true")
-        rejected("--di none", *android, "--di", "none", "--versions-file", file.path)
+        file.writeText("android:\n  kotlinMultiplatformLibrary: true")
+        rejected("JDK 21", *android, "--di", "none", "--versions-file", file.path)
+    }
+
+    @Test
+    fun `Android XDL Room accepts KSP2 none and Hilt profiles and rejects other processors`() {
+        val file = root.resolve("room.yaml")
+        val base = "additionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\nandroid:\n  roomDatabase: true\n"
+        val args = arrayOf("--type", "android", "--language", "xdl", "--versions-file", file.path)
+        file.writeText("project:\n  jdk: '21'\n$base")
+        generate("room-none", *args, "--di", "none", "--generate-unit-test")
+        assertTrue(root.resolve("room-none/settings.gradle.xdl").readText().contains("room true"))
+        file.writeText(base)
+        generate("room-hilt", *args, "--di", "hilt", "--generate-unit-test")
+        assertTrue(root.resolve("room-hilt/settings.gradle.xdl").readText().contains("room true"))
+        for (processor in listOf("KSP", "KAPT")) {
+            file.writeText("project:\n  jdk: '21'\n$base" + "kotlin:\n  kotlinProcessor:\n    processor: $processor\n")
+            rejected("KSP1 and KAPT remain disabled", *args, "--di", "none")
+        }
+        file.writeText("project:\n  jdk: '21'\n$base")
+        rejected("only --di none or --di hilt", *args, "--di", "metro")
+        rejected("no KMP", *args, "--di", "none", "--android-kotlin-multiplatform-library")
     }
 
     @Test
