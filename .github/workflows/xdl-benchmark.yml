@@ -26,12 +26,12 @@ jobs:
       - run: ./gradlew --no-scan :cli:fatBinary
       - name: Run matched JVM workloads
         env:
-          MODULES: ${{ inputs.modules || '100' }}
+          MODULES: ${{ inputs.modules || '250' }}
         run: ./gradlew --no-scan -p scripts/xdl-benchmark benchmark "-Pmodules=$MODULES"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: xdl-benchmark-${{ inputs.modules || '100' }}
+          name: xdl-benchmark-${{ inputs.modules || '250' }}
           path: |
             projects_generated/benchmark-*/*.tsv
             projects_generated/benchmark-*/*.log
