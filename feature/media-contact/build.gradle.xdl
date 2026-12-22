@@ -1,0 +1,15 @@
+jvmModule {
+  projects [
+    { project ":core:contact-contact" },
+    { project ":core:message" },
+    { project ":core:news" },
+    { project ":core:login-contact" },
+    { project ":core:alarm" },
+    { project ":core:feed" },
+    { project ":core:task" },
+    { project ":core:search" },
+    { project ":core:notification-contact" },
+    { project ":core:analytics-contact" },
+    { project ":core:timer-contact" },
+  ]
+}

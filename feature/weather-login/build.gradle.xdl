@@ -1,0 +1,24 @@
+jvmModule {
+  projects [
+    { project ":core:notification" },
+    { project ":core:contact-contact" },
+    { project ":core:message-contact" },
+    { project ":core:log" },
+    { project ":core:timer-contact" },
+    { project ":core:session" },
+    { project ":core:alarm" },
+    { project ":core:location" },
+    { project ":core:location-contact" },
+    { project ":core:news" },
+    { project ":core:status-contact" },
+    { project ":core:post-contact" },
+    { project ":core:network" },
+    { project ":core:report-contact" },
+    { project ":core:setting-contact" },
+    { project ":core:profile-contact" },
+    { project ":core:event-contact" },
+    { project ":core:checkout-contact" },
+    { project ":core:account-contact" },
+    { project ":core:analytics" },
+  ]
+}

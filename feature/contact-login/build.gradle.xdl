@@ -1,0 +1,11 @@
+jvmModule {
+  projects [
+    { project ":core:network-contact" },
+    { project ":core:cart" },
+    { project ":core:message-contact" },
+    { project ":core:push-contact" },
+    { project ":core:status" },
+    { project ":core:file-contact" },
+    { project ":core:timer" },
+  ]
+}

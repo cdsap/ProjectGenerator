@@ -1,0 +1,9 @@
+jvmModule {
+  projects [
+    { project ":feature:post-identity" },
+    { project ":feature:identity-login" },
+    { project ":feature:weather-contact" },
+    { project ":feature:search-identity" },
+    { project ":feature:cart-login" },
+  ]
+}

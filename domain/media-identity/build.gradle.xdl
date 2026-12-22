@@ -1,0 +1,13 @@
+jvmModule {
+  projects [
+    { project ":feature:event-login" },
+    { project ":feature:forecast-contact" },
+    { project ":feature:search-identity" },
+    { project ":feature:login-identity" },
+    { project ":feature:todo-login" },
+    { project ":feature:timer-login" },
+    { project ":feature:sync-identity" },
+    { project ":feature:weather-login" },
+    { project ":feature:push-identity" },
+  ]
+}

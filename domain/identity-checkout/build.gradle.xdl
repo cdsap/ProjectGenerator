@@ -1,0 +1,20 @@
+jvmModule {
+  projects [
+    { project ":feature:contact-login" },
+    { project ":feature:account-login" },
+    { project ":feature:task-login" },
+    { project ":feature:playlist-login" },
+    { project ":feature:forecast-login" },
+    { project ":feature:notification-identity" },
+    { project ":feature:checkout-login" },
+    { project ":feature:profile-login" },
+    { project ":feature:user-login" },
+    { project ":feature:photo-login" },
+    { project ":feature:calendar-login" },
+    { project ":feature:identity-identity" },
+    { project ":feature:group-identity" },
+    { project ":feature:video-contact" },
+    { project ":feature:list-contact" },
+    { project ":feature:identity-login" },
+  ]
+}

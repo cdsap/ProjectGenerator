@@ -1,0 +1,20 @@
+jvmModule {
+  projects [
+    { project ":core:location" },
+    { project ":core:user-contact" },
+    { project ":core:article" },
+    { project ":core:gallery" },
+    { project ":core:push-contact" },
+    { project ":core:document-contact" },
+    { project ":core:photo" },
+    { project ":core:metric" },
+    { project ":core:account-contact" },
+    { project ":core:status" },
+    { project ":core:todo" },
+    { project ":core:identity" },
+    { project ":core:task-contact" },
+    { project ":core:account" },
+    { project ":core:feed" },
+    { project ":core:timer-contact" },
+  ]
+}

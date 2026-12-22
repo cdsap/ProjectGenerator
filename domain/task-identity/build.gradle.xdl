@@ -1,0 +1,25 @@
+jvmModule {
+  projects [
+    { project ":feature:post-login" },
+    { project ":feature:calendar-login" },
+    { project ":feature:location-login" },
+    { project ":feature:profile-login" },
+    { project ":feature:podcast-login" },
+    { project ":feature:weather-contact" },
+    { project ":feature:article-contact" },
+    { project ":feature:account-login" },
+    { project ":feature:share-identity" },
+    { project ":feature:timer-login" },
+    { project ":feature:checkout-login" },
+    { project ":feature:contact-login" },
+    { project ":feature:map-login" },
+    { project ":feature:note-login" },
+    { project ":feature:log-login" },
+    { project ":feature:alarm-login" },
+    { project ":feature:metric-login" },
+    { project ":feature:group-identity" },
+    { project ":feature:gallery-login" },
+    { project ":feature:share-login" },
+    { project ":feature:analytics-login" },
+  ]
+}

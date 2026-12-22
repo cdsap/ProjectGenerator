@@ -1,0 +1,18 @@
+jvmModule {
+  projects [
+    { project ":feature:comment-login" },
+    { project ":feature:setting-login" },
+    { project ":feature:session-login" },
+    { project ":feature:todo-contact" },
+    { project ":feature:podcast-contact" },
+    { project ":feature:video-login" },
+    { project ":feature:profile-identity" },
+    { project ":feature:note-login" },
+    { project ":feature:search-identity" },
+    { project ":feature:post-identity" },
+    { project ":feature:log-login" },
+    { project ":feature:feed-identity" },
+    { project ":feature:event-login" },
+    { project ":feature:notification-login" },
+  ]
+}

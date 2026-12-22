@@ -1,0 +1,16 @@
+jvmModule {
+  projects [
+    { project ":feature:account-login" },
+    { project ":feature:photo-contact" },
+    { project ":feature:identity-login" },
+    { project ":feature:log-login" },
+    { project ":feature:feed-login" },
+    { project ":feature:cart-login" },
+    { project ":feature:setting-identity" },
+    { project ":feature:article-contact" },
+    { project ":feature:session-login" },
+    { project ":feature:user-identity" },
+    { project ":feature:audio-login" },
+    { project ":feature:video-login" },
+  ]
+}

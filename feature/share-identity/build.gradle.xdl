@@ -1,0 +1,14 @@
+jvmModule {
+  projects [
+    { project ":core:user-contact" },
+    { project ":core:alarm-contact" },
+    { project ":core:sync" },
+    { project ":core:notification-contact" },
+    { project ":core:log" },
+    { project ":core:event" },
+    { project ":core:photo" },
+    { project ":core:media" },
+    { project ":core:log-contact" },
+    { project ":core:post-contact" },
+  ]
+}

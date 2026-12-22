@@ -1,0 +1,13 @@
+jvmModule {
+  projects [
+    { project ":core:article" },
+    { project ":core:account-contact" },
+    { project ":core:account" },
+    { project ":core:group" },
+    { project ":core:log-contact" },
+    { project ":core:playlist" },
+    { project ":core:map" },
+    { project ":core:calendar-contact" },
+    { project ":core:cart" },
+  ]
+}

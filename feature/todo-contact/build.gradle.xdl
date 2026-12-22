@@ -1,0 +1,26 @@
+jvmModule {
+  projects [
+    { project ":core:weather" },
+    { project ":core:article" },
+    { project ":core:list" },
+    { project ":core:contact-contact" },
+    { project ":core:location-contact" },
+    { project ":core:report-contact" },
+    { project ":core:document-contact" },
+    { project ":core:event" },
+    { project ":core:playlist" },
+    { project ":core:search" },
+    { project ":core:analytics" },
+    { project ":core:post" },
+    { project ":core:podcast" },
+    { project ":core:feed-contact" },
+    { project ":core:account" },
+    { project ":core:group" },
+    { project ":core:profile" },
+    { project ":core:log" },
+    { project ":core:notification-contact" },
+    { project ":core:metric" },
+    { project ":core:file-contact" },
+    { project ":core:setting-contact" },
+  ]
+}

@@ -1,0 +1,11 @@
+jvmModule {
+  projects [
+    { project ":core:contact-contact" },
+    { project ":core:login-contact" },
+    { project ":core:map" },
+    { project ":core:timer" },
+    { project ":core:setting-contact" },
+    { project ":core:location" },
+    { project ":core:note" },
+  ]
+}

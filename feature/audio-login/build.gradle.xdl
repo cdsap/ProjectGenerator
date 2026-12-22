@@ -1,0 +1,8 @@
+jvmModule {
+  projects [
+    { project ":core:timer" },
+    { project ":core:media" },
+    { project ":core:setting" },
+    { project ":core:analytics-contact" },
+  ]
+}

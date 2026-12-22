@@ -1,0 +1,14 @@
+jvmModule {
+  projects [
+    { project ":core:event" },
+    { project ":core:video" },
+    { project ":core:timer" },
+    { project ":core:message" },
+    { project ":core:task" },
+    { project ":core:alarm-contact" },
+    { project ":core:todo" },
+    { project ":core:share-contact" },
+    { project ":core:weather" },
+    { project ":core:analytics" },
+  ]
+}

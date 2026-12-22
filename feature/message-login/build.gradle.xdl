@@ -1,0 +1,8 @@
+jvmModule {
+  projects [
+    { project ":core:document-contact" },
+    { project ":core:analytics-contact" },
+    { project ":core:notification-contact" },
+    { project ":core:contact" },
+  ]
+}

@@ -1,0 +1,7 @@
+jvmModule {
+  projects [
+    { project ":core:setting-contact" },
+    { project ":core:document-contact" },
+    { project ":core:news" },
+  ]
+}

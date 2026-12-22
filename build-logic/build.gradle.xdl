@@ -1,0 +1,5 @@
+declarativePluginsKotlin {
+  dependencies {
+    implementation ["org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0", "com.gradle:develocity-gradle-plugin:4.6.2", "com.gradle:common-custom-user-data-gradle-plugin:2.2"]
+  }
+}

@@ -1,0 +1,10 @@
+jvmModule {
+  projects [
+    { project ":core:account-contact" },
+    { project ":core:metric-contact" },
+    { project ":core:checkout-contact" },
+    { project ":core:file" },
+    { project ":core:video" },
+    { project ":core:podcast" },
+  ]
+}

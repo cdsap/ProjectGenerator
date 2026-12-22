@@ -1,0 +1,15 @@
+jvmModule {
+  projects [
+    { project ":feature:audio-contact" },
+    { project ":feature:news-login" },
+    { project ":feature:user-identity" },
+    { project ":feature:contact-login" },
+    { project ":feature:checkout-identity" },
+    { project ":feature:identity-identity" },
+    { project ":feature:article-contact" },
+    { project ":feature:session-login" },
+    { project ":feature:list-contact" },
+    { project ":feature:contact-identity" },
+    { project ":feature:identity-login" },
+  ]
+}

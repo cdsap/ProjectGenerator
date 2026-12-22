@@ -1,0 +1,16 @@
+jvmModule {
+  projects [
+    { project ":core:analytics" },
+    { project ":core:feed" },
+    { project ":core:file-contact" },
+    { project ":core:session-contact" },
+    { project ":core:message-contact" },
+    { project ":core:photo" },
+    { project ":core:status-contact" },
+    { project ":core:checkout-contact" },
+    { project ":core:notification" },
+    { project ":core:search-contact" },
+    { project ":core:account-contact" },
+    { project ":core:notification-contact" },
+  ]
+}

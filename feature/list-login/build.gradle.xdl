@@ -1,0 +1,13 @@
+jvmModule {
+  projects [
+    { project ":core:group" },
+    { project ":core:status" },
+    { project ":core:log" },
+    { project ":core:search-contact" },
+    { project ":core:event" },
+    { project ":core:media" },
+    { project ":core:task-contact" },
+    { project ":core:calendar-contact" },
+    { project ":core:timer" },
+  ]
+}

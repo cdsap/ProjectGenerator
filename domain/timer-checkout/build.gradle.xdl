@@ -1,0 +1,18 @@
+jvmModule {
+  projects [
+    { project ":feature:location-login" },
+    { project ":feature:map-contact" },
+    { project ":feature:notification-identity" },
+    { project ":feature:weather-login" },
+    { project ":feature:setting-login" },
+    { project ":feature:feed-login" },
+    { project ":feature:sync-identity" },
+    { project ":feature:list-contact" },
+    { project ":feature:todo-login" },
+    { project ":feature:user-login" },
+    { project ":feature:contact-login" },
+    { project ":feature:article-contact" },
+    { project ":feature:news-contact" },
+    { project ":feature:post-identity" },
+  ]
+}

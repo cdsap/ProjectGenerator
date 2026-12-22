@@ -1,0 +1,9 @@
+jvmModule {
+  projects [
+    { project ":feature:podcast-login" },
+    { project ":feature:profile-identity" },
+    { project ":feature:cart-login" },
+    { project ":feature:metric-login" },
+    { project ":feature:notification-login" },
+  ]
+}

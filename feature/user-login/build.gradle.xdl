@@ -1,0 +1,11 @@
+jvmModule {
+  projects [
+    { project ":core:cart" },
+    { project ":core:checkout" },
+    { project ":core:file" },
+    { project ":core:event-contact" },
+    { project ":core:identity" },
+    { project ":core:session" },
+    { project ":core:analytics" },
+  ]
+}

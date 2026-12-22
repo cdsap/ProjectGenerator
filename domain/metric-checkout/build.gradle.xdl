@@ -1,0 +1,12 @@
+jvmModule {
+  projects [
+    { project ":feature:status-login" },
+    { project ":feature:weather-contact" },
+    { project ":feature:contact-login" },
+    { project ":feature:message-login" },
+    { project ":feature:sync-login" },
+    { project ":feature:push-login" },
+    { project ":feature:setting-identity" },
+    { project ":feature:network-login" },
+  ]
+}

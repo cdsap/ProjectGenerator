@@ -1,0 +1,20 @@
+jvmModule {
+  projects [
+    { project ":core:comment" },
+    { project ":core:audio" },
+    { project ":core:location-contact" },
+    { project ":core:search" },
+    { project ":core:task" },
+    { project ":core:feed" },
+    { project ":core:note-contact" },
+    { project ":core:status" },
+    { project ":core:forecast" },
+    { project ":core:account" },
+    { project ":core:file-contact" },
+    { project ":core:log" },
+    { project ":core:push" },
+    { project ":core:alarm-contact" },
+    { project ":core:network" },
+    { project ":core:profile-contact" },
+  ]
+}

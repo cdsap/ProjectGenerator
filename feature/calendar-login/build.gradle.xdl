@@ -1,0 +1,23 @@
+jvmModule {
+  projects [
+    { project ":core:setting" },
+    { project ":core:location-contact" },
+    { project ":core:notification-contact" },
+    { project ":core:account" },
+    { project ":core:search-contact" },
+    { project ":core:audio" },
+    { project ":core:checkout" },
+    { project ":core:document-contact" },
+    { project ":core:identity-contact" },
+    { project ":core:checkout-contact" },
+    { project ":core:note" },
+    { project ":core:photo" },
+    { project ":core:playlist" },
+    { project ":core:log-contact" },
+    { project ":core:comment-contact" },
+    { project ":core:metric" },
+    { project ":core:post" },
+    { project ":core:push-contact" },
+    { project ":core:file" },
+  ]
+}

@@ -1,0 +1,21 @@
+jvmModule {
+  projects [
+    { project ":feature:weather-contact" },
+    { project ":feature:search-identity" },
+    { project ":feature:contact-identity" },
+    { project ":feature:setting-login" },
+    { project ":feature:search-login" },
+    { project ":feature:map-login" },
+    { project ":feature:podcast-contact" },
+    { project ":feature:podcast-login" },
+    { project ":feature:document-login" },
+    { project ":feature:analytics-login" },
+    { project ":feature:forecast-login" },
+    { project ":feature:forecast-contact" },
+    { project ":feature:playlist-login" },
+    { project ":feature:list-login" },
+    { project ":feature:comment-login" },
+    { project ":feature:checkout-identity" },
+    { project ":feature:media-contact" },
+  ]
+}

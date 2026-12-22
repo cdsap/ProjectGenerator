@@ -1,0 +1,19 @@
+jvmModule {
+  projects [
+    { project ":feature:contact-identity" },
+    { project ":feature:post-identity" },
+    { project ":feature:push-login" },
+    { project ":feature:file-login" },
+    { project ":feature:feed-identity" },
+    { project ":feature:podcast-login" },
+    { project ":feature:news-login" },
+    { project ":feature:weather-contact" },
+    { project ":feature:playlist-contact" },
+    { project ":feature:setting-login" },
+    { project ":feature:podcast-contact" },
+    { project ":feature:news-contact" },
+    { project ":feature:photo-contact" },
+    { project ":feature:audio-login" },
+    { project ":feature:profile-identity" },
+  ]
+}

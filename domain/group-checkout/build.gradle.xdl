@@ -1,0 +1,15 @@
+jvmModule {
+  projects [
+    { project ":feature:group-login" },
+    { project ":feature:timer-login" },
+    { project ":feature:login-login" },
+    { project ":feature:audio-login" },
+    { project ":feature:log-login" },
+    { project ":feature:note-login" },
+    { project ":feature:news-login" },
+    { project ":feature:todo-login" },
+    { project ":feature:status-login" },
+    { project ":feature:location-login" },
+    { project ":feature:session-login" },
+  ]
+}

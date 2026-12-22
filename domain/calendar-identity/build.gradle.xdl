@@ -1,0 +1,6 @@
+jvmModule {
+  projects [
+    { project ":feature:photo-contact" },
+    { project ":feature:comment-login" },
+  ]
+}

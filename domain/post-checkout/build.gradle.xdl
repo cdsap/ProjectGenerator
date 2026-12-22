@@ -1,0 +1,11 @@
+jvmModule {
+  projects [
+    { project ":feature:forecast-login" },
+    { project ":feature:audio-contact" },
+    { project ":feature:podcast-contact" },
+    { project ":feature:article-contact" },
+    { project ":feature:network-identity" },
+    { project ":feature:media-contact" },
+    { project ":feature:alarm-login" },
+  ]
+}

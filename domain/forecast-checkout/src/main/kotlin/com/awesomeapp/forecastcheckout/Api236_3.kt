@@ -1,0 +1,10 @@
+package com.awesomeapp.forecastcheckout
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+class Api236_3 {
+    suspend fun fetchData(): String = withContext(Dispatchers.IO) {
+        "Data from Api236_3 API"
+    }
+}

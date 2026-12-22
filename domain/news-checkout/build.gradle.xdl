@@ -1,0 +1,13 @@
+jvmModule {
+  projects [
+    { project ":feature:message-login" },
+    { project ":feature:photo-contact" },
+    { project ":feature:contact-login" },
+    { project ":feature:alarm-login" },
+    { project ":feature:sync-login" },
+    { project ":feature:search-login" },
+    { project ":feature:identity-login" },
+    { project ":feature:session-login" },
+    { project ":feature:account-login" },
+  ]
+}

@@ -1,0 +1,20 @@
+jvmModule {
+  projects [
+    { project ":core:media" },
+    { project ":core:report" },
+    { project ":core:analytics-contact" },
+    { project ":core:podcast" },
+    { project ":core:login" },
+    { project ":core:message" },
+    { project ":core:weather" },
+    { project ":core:status" },
+    { project ":core:forecast" },
+    { project ":core:setting" },
+    { project ":core:post-contact" },
+    { project ":core:timer" },
+    { project ":core:cart-contact" },
+    { project ":core:session" },
+    { project ":core:gallery" },
+    { project ":core:profile-contact" },
+  ]
+}
