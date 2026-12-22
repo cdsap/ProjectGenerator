@@ -1,0 +1,82 @@
+name: Prepare XDL Telltale 250 fixtures
+
+on:
+  push:
+    branches: ['bench/xdl-telltale-250-setup']
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            23
+            21
+      - run: ./gradlew --no-scan :cli:fatBinary
+      - name: Generate matched fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUTPUT="$RUNNER_TEMP/telltale-fixtures"
+          PROFILE="$RUNNER_TEMP/profile.yaml"
+          printf '%s\n' \
+            "project:" \
+            "  jdk: '21'" \
+            "additionalSettingsPlugins: []" \
+            "additionalBuildGradleRootPlugins: []" > "$PROFILE"
+          ./cli/projectGenerator generate-project \
+            --language all \
+            --type jvm \
+            --modules 250 \
+            --layers 3 \
+            --shape rectangle \
+            --versions-file "$PROFILE" \
+            --generate-unit-test \
+            --develocity-url https://ge.solutions-team.gradle.com \
+            --output-dir "$OUTPUT"
+          tail -n +2 "$OUTPUT/project_xdl/fixture.properties" > "$RUNNER_TEMP/xdl.properties"
+          tail -n +2 "$OUTPUT/project_kts/fixture.properties" > "$RUNNER_TEMP/kts.properties"
+          tail -n +2 "$OUTPUT/project_groovy/fixture.properties" > "$RUNNER_TEMP/groovy.properties"
+          cmp "$RUNNER_TEMP/xdl.properties" "$RUNNER_TEMP/kts.properties"
+          cmp "$RUNNER_TEMP/xdl.properties" "$RUNNER_TEMP/groovy.properties"
+      - name: Publish isolated fixture branches
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          OUTPUT="$RUNNER_TEMP/telltale-fixtures"
+          git config --global user.name github-actions[bot]
+          git config --global user.email 41898282+github-actions[bot]@users.noreply.github.com
+          for specification in \
+            "project_xdl:telltale/xdl-250" \
+            "project_kts:telltale/kts-250" \
+            "project_groovy:telltale/groovy-250"
+          do
+            project="${specification%%:*}"
+            branch="${specification#*:}"
+            target="$RUNNER_TEMP/${project}-repository"
+            mkdir "$target"
+            cp -a "$OUTPUT/$project/." "$target/"
+            git -C "$target" init
+            git -C "$target" checkout -b "$branch"
+            git -C "$target" add .
+            git -C "$target" commit -m "Add matched 250-module ${project#project_} fixture"
+            git -C "$target" remote add origin "https://github.com/${{ github.repository }}.git"
+            git -C "$target" push origin "HEAD:refs/heads/$branch"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xdl-telltale-250-fixture-properties
+          path: |
+            ${{ runner.temp }}/telltale-fixtures/project_xdl/fixture.properties
+            ${{ runner.temp }}/telltale-fixtures/project_kts/fixture.properties
+            ${{ runner.temp }}/telltale-fixtures/project_groovy/fixture.properties
