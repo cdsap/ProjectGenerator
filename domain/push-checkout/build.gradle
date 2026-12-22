@@ -1,0 +1,33 @@
+plugins {
+    id("awesome.kotlin.plugin")
+}
+
+dependencies {
+    implementation(project(":feature:todo-login"))
+    implementation(project(":feature:post-login"))
+    implementation(project(":feature:forecast-login"))
+    implementation(project(":feature:account-login"))
+    implementation(project(":feature:login-identity"))
+    implementation(project(":feature:event-login"))
+    implementation(project(":feature:cart-login"))
+    implementation(project(":feature:list-login"))
+    implementation(project(":feature:login-login"))
+    implementation(project(":feature:push-identity"))
+    implementation(project(":feature:weather-login"))
+    implementation(project(":feature:feed-identity"))
+    implementation(project(":feature:task-login"))
+    implementation(project(":feature:cart-identity"))
+    implementation(project(":feature:todo-contact"))
+    implementation(project(":feature:media-contact"))
+    implementation(project(":feature:forecast-contact"))
+    implementation(project(":feature:notification-identity"))
+    implementation(project(":feature:photo-login"))
+    implementation(project(":feature:metric-login"))
+    implementation(project(":feature:user-identity"))
+    implementation(project(":feature:podcast-login"))
+    implementation(project(":feature:search-login"))
+    implementation(project(":feature:identity-identity"))
+    implementation(project(":feature:weather-contact"))
+    implementation(project(":feature:report-login"))
+    implementation(project(":feature:log-login"))
+}

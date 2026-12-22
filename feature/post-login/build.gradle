@@ -1,0 +1,33 @@
+plugins {
+    id("awesome.kotlin.plugin")
+}
+
+dependencies {
+    implementation(project(":core:feed"))
+    implementation(project(":core:sync"))
+    implementation(project(":core:gallery"))
+    implementation(project(":core:identity"))
+    implementation(project(":core:note"))
+    implementation(project(":core:status"))
+    implementation(project(":core:document"))
+    implementation(project(":core:alarm"))
+    implementation(project(":core:task-contact"))
+    implementation(project(":core:todo"))
+    implementation(project(":core:audio"))
+    implementation(project(":core:setting"))
+    implementation(project(":core:event-contact"))
+    implementation(project(":core:network"))
+    implementation(project(":core:calendar-contact"))
+    implementation(project(":core:comment"))
+    implementation(project(":core:search"))
+    implementation(project(":core:map"))
+    implementation(project(":core:metric-contact"))
+    implementation(project(":core:timer"))
+    implementation(project(":core:message"))
+    implementation(project(":core:document-contact"))
+    implementation(project(":core:report"))
+    implementation(project(":core:file-contact"))
+    implementation(project(":core:podcast"))
+    implementation(project(":core:log"))
+    implementation(project(":core:comment-contact"))
+}

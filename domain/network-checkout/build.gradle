@@ -1,0 +1,33 @@
+plugins {
+    id("awesome.kotlin.plugin")
+}
+
+dependencies {
+    implementation(project(":feature:map-login"))
+    implementation(project(":feature:gallery-contact"))
+    implementation(project(":feature:network-identity"))
+    implementation(project(":feature:checkout-identity"))
+    implementation(project(":feature:metric-login"))
+    implementation(project(":feature:playlist-login"))
+    implementation(project(":feature:list-login"))
+    implementation(project(":feature:identity-identity"))
+    implementation(project(":feature:group-login"))
+    implementation(project(":feature:sync-identity"))
+    implementation(project(":feature:playlist-contact"))
+    implementation(project(":feature:post-identity"))
+    implementation(project(":feature:document-login"))
+    implementation(project(":feature:push-login"))
+    implementation(project(":feature:task-login"))
+    implementation(project(":feature:video-contact"))
+    implementation(project(":feature:news-contact"))
+    implementation(project(":feature:contact-login"))
+    implementation(project(":feature:calendar-login"))
+    implementation(project(":feature:photo-contact"))
+    implementation(project(":feature:notification-login"))
+    implementation(project(":feature:todo-login"))
+    implementation(project(":feature:profile-identity"))
+    implementation(project(":feature:news-login"))
+    implementation(project(":feature:login-identity"))
+    implementation(project(":feature:event-login"))
+    implementation(project(":feature:comment-identity"))
+}
