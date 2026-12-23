@@ -59,7 +59,9 @@ abstract class ModulesWrite<MODULE_DEF, DICT>(
                             classGenerator.generate(moduleDefinition, lang.projectName, classesDictionary)
                         }
                         generator.generateBuildFiles(module, lang, generateUnitTest)
-                        resourceGeneratorA?.generate(module, lang, resources!!, classesDictionary)
+                        if (!shared || lang == languages.first()) {
+                            resourceGeneratorA?.generate(module, lang, resources!!, classesDictionary)
+                        }
                     }
                 }
             }
