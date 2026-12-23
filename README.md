@@ -48,11 +48,7 @@ Then, you can use the versions.yaml in the `generate-project` command:
 - `--shape`: triangle, rhombus, flat, rectangle, middle_bottleneck, inverse_triangle (default: rectangle)
 - `--modules` (required): Number of modules to create
 - `--layers`: Number of layers (default: 5)
-<<<<<<< HEAD
-- `--language`: kts (default), groovy, both, xdl (experimental JVM and Android) and all (experimental JVM)
-=======
-- `--language`: kts (default), groovy, both, xdl (experimental JVM) and all (experimental JVM/Android comparison)
->>>>>>> cd3aef0 (Support Android projects with --language all (#610))
+- `--language`: kts (default), groovy, both, xdl (experimental JVM and Android) and all (experimental JVM/Android comparison)
 - `--type`: android (default), jvm
 - `--di`: hilt (default), metro, none
 - `--classes-module`: Number of classes per module (minimum/default: 10)
