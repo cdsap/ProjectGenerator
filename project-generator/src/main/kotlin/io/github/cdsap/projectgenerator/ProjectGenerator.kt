@@ -85,7 +85,7 @@ class ProjectGenerator(
             GraphWriter(nodes, attributes.projectName, nameMaps).write()
         }
         if (language == Language.ALL) {
-            FixtureManifest.write(projectLanguageAttributes, nodes, nameMaps, modules, shape, versions, gradle.gradle)
+            FixtureManifest.write(projectLanguageAttributes, nodes, nameMaps, modules, shape, versions, gradle.gradle, typeOfProjectRequested)
         }
         println("Project created in ${if (language == Language.ALL) projectRootPath else projectLanguageAttributes.first().projectName}")
     }

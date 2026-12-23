@@ -40,6 +40,26 @@ internal fun validateAndroidXdlRoom(versions: Versions, develocity: Boolean) {
     }
 }
 
+internal fun validateAndroidAllBaseline(versions: Versions, develocity: Boolean) {
+    if (versions.di != DependencyInjection.NONE || versions.android.roomDatabase ||
+        versions.android.kotlinMultiplatformLibrary || versions.kotlin.kotlinProcessor.processor != Processor.KSP2
+    ) {
+        throw GenerationValidationException(
+            "Android --language all requires --di none, no Room or KMP, and default processor settings."
+        )
+    }
+    if (versions.android.agp != "9.5.3") {
+        throw GenerationValidationException("Android --language all requires AGP 9.5.3.")
+    }
+    if (develocity || versions.additionalBuildGradleRootPlugins.isNotEmpty() ||
+        versions.additionalSettingsPlugins.isNotEmpty() || versions.project.develocityUrl.isNotBlank()
+    ) {
+        throw GenerationValidationException(
+            "Disable additional plugins and Develocity for the Android --language all baseline."
+        )
+    }
+}
+
 fun validateGeneration(
     language: Language,
     type: TypeProjectRequested,
@@ -48,9 +68,6 @@ fun validateGeneration(
     develocity: Boolean
 ) {
     if (language.includesXdl) {
-        if (type != TypeProjectRequested.JVM && language == Language.ALL) {
-            throw GenerationValidationException("--language all supports JVM only. Use --type jvm or --language kts.")
-        }
         if (gradle !in Gradle.supportedXdl()) {
             throw unsupportedXdlGradle(gradle.version)
         }
@@ -64,35 +81,39 @@ fun validateGeneration(
             )
         }
         if (type == TypeProjectRequested.ANDROID) {
-            if (versions.android.kotlinMultiplatformLibrary && versions.di != DependencyInjection.NONE) {
-                throw GenerationValidationException("Android XDL KMP libraries require --di none.")
-            }
-            when (versions.di) {
-                DependencyInjection.HILT -> {
-                    validateAndroidXdlHilt(versions, develocity)
-                    if (versions.android.roomDatabase) validateAndroidXdlRoom(versions, develocity)
+            if (language == Language.ALL) {
+                validateAndroidAllBaseline(versions, develocity)
+            } else {
+                if (versions.android.kotlinMultiplatformLibrary && versions.di != DependencyInjection.NONE) {
+                    throw GenerationValidationException("Android XDL KMP libraries require --di none.")
                 }
-                DependencyInjection.METRO, DependencyInjection.NONE -> {
-                    validateAndroidXdlMetro(versions)
-                    if (versions.android.roomDatabase) {
-                        validateAndroidXdlRoom(versions, develocity)
+                when (versions.di) {
+                    DependencyInjection.HILT -> {
+                        validateAndroidXdlHilt(versions, develocity)
+                        if (versions.android.roomDatabase) validateAndroidXdlRoom(versions, develocity)
                     }
-                    if (versions.android.kotlinMultiplatformLibrary && versions.project.jdk != "21") {
-                        throw GenerationValidationException("Android XDL KMP libraries require the verified JDK 21 toolchain.")
+                    DependencyInjection.METRO, DependencyInjection.NONE -> {
+                        validateAndroidXdlMetro(versions)
+                        if (versions.android.roomDatabase) {
+                            validateAndroidXdlRoom(versions, develocity)
+                        }
+                        if (versions.android.kotlinMultiplatformLibrary && versions.project.jdk != "21") {
+                            throw GenerationValidationException("Android XDL KMP libraries require the verified JDK 21 toolchain.")
+                        }
+                        if (develocity) throw GenerationValidationException("Android XDL does not support Develocity.")
+                        if (versions.additionalSettingsPlugins.isNotEmpty() ||
+                            versions.additionalBuildGradleRootPlugins.isNotEmpty()
+                        ) {
+                            throw GenerationValidationException(
+                                "Set additionalSettingsPlugins: [] and additionalBuildGradleRootPlugins: [] in your Android XDL versions file."
+                            )
+                        }
                     }
-                    if (develocity) throw GenerationValidationException("Android XDL does not support Develocity.")
-                    if (versions.additionalSettingsPlugins.isNotEmpty() ||
-                        versions.additionalBuildGradleRootPlugins.isNotEmpty()
-                    ) {
-                        throw GenerationValidationException(
-                            "Set additionalSettingsPlugins: [] and additionalBuildGradleRootPlugins: [] in your Android XDL versions file."
-                        )
-                    }
+                    else -> throw GenerationValidationException(
+                        "Android XDL supports only the verified --di none, --di hilt and --di metro profiles. " +
+                            "Use --language kts for other profiles."
+                    )
                 }
-                else -> throw GenerationValidationException(
-                    "Android XDL supports only the verified --di none, --di hilt and --di metro profiles. " +
-                        "Use --language kts for other profiles."
-                )
             }
         }
         val defaults = Versions()

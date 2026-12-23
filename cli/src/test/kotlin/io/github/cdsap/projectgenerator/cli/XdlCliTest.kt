@@ -36,7 +36,7 @@ class XdlCliTest {
         )
         assertTrue(output.resolve("settings.gradle.xdl").readText().contains("generated.android.xdl"))
         assertTrue(output.walk().any { it.name == "build.gradle.xdl" && "applicationId" in it.readText() })
-        rejected("--type jvm", "--type", "android", "--language", "all", "--di", "none")
+        rejected("Disable additional plugins and Develocity", "--type", "android", "--language", "all", "--di", "none")
     }
 
     @Test
@@ -154,14 +154,15 @@ class XdlCliTest {
     fun `unverified Android XDL Hilt CLI and YAML combinations fail before writing`() {
         val file = root.resolve("versions.yaml")
         for (language in listOf("xdl", "all")) {
-            rejected("Android XDL Hilt", "--type", "android", "--language", language, "--di", "hilt")
+            val expected = if (language == "all") "Android --language all" else "Android XDL Hilt"
+            rejected(expected, "--type", "android", "--language", language, "--di", "hilt")
             for (processor in listOf("KSP", "KAPT")) {
                 file.writeText(
                     "di: HILT\nkotlin:\n  kotlinProcessor:\n    processor: $processor\n" +
                         "additionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n",
                 )
                 rejected(
-                    "Android XDL Hilt",
+                    expected,
                     "--type",
                     "android",
                     "--language",
@@ -180,7 +181,7 @@ class XdlCliTest {
         generate("hilt", "--type", "android", "--language", "xdl", "--di", "hilt", "--versions-file", file.path)
         val reaction = root.resolve("hilt/build-logic/src/main/kotlin/com/logic/xdl/AndroidReactions.kt").readText()
         assertTrue(reaction.contains("enableAggregatingTask = false"))
-        rejected("mixed formats", "--type", "android", "--language", "all", "--versions-file", file.path)
+        rejected("Android --language all requires --di none", "--type", "android", "--language", "all", "--versions-file", file.path)
     }
 
     @Test

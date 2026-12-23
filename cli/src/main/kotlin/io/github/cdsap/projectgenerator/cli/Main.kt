@@ -26,7 +26,9 @@ class GenerateProjects : CliktCommand(name = "generate-project") {
         "rhombus", "triangle", "flat",
         "rectangle", "middle_bottleneck", "inverse_triangle"
     ).default("rectangle")
-    private val language: String by option().choice("kts", "groovy", "both", "xdl", "all").default("kts")
+    private val language: String by option(
+        help = "Build script format: kts, groovy, both, xdl (experimental JVM and Android) or all (experimental JVM/Android comparison)."
+    ).choice("kts", "groovy", "both", "xdl", "all").default("kts")
     private val modules by option().int().required()
         .check("max number of projects 4000") { it in (layers + 1)..4000 }
     private val type by option().choice("android", "jvm").default("android")

@@ -21,6 +21,20 @@ class MatchedFixturesTest {
         )
     }
 
+    private fun androidVersionsFile(extra: String = ""): File {
+        val file = root.resolve("android-xdl.yaml")
+        file.writeText(
+            """
+            project:
+              jdk: "21"
+            additionalSettingsPlugins: []
+            additionalBuildGradleRootPlugins: []
+            $extra
+            """.trimIndent()
+        )
+        return file
+    }
+
     @Test
     fun `all shares one random workload with byte identical tests and sources`() {
         generate("--type", "jvm", "--classes-module-type", "random", "--classes-module", "18", "--generate-unit-test")
@@ -40,6 +54,105 @@ class MatchedFixturesTest {
         }
         assertEquals(1, manifests.distinct().size)
     }
+
+    @Test
+    fun `android all shares one random workload with identical sources resources manifests and tests`() {
+        val versionsFile = androidVersionsFile()
+        val output = root.resolve("android-comparison")
+        GenerateProjects().parse(
+            listOf(
+                "--modules", "6",
+                "--layers", "3",
+                "--language", "all",
+                "--type", "android",
+                "--di", "none",
+                "--classes-module-type", "random",
+                "--classes-module", "18",
+                "--generate-unit-test",
+                "--versions-file", versionsFile.path,
+                "--output-dir", output.path
+            )
+        )
+        val outputs = listOf("kts", "groovy", "xdl").map { output.resolve("project_$it") }
+        val reference = outputs.first()
+        val expected = moduleSrcFiles(reference)
+        assertTrue(expected.keys.any { "/src/test/" in it })
+        assertTrue(expected.keys.any { it.endsWith("/src/main/AndroidManifest.xml") })
+        assertTrue(expected.keys.any { "/src/main/res/" in it })
+        val manifests = outputs.map { variant ->
+            assertEquals(expected, moduleSrcFiles(variant))
+            assertEquals(reference.resolve("graph.dot").readText(), variant.resolve("graph.dot").readText())
+            assertTrue(variant.resolve("gradle/wrapper/gradle-wrapper.properties").isFile)
+            val manifest = variant.resolve("fixture.properties").readLines()
+            assertEquals("format=${variant.name.removePrefix("project_")}", manifest.first())
+            assertTrue("gradle=${Gradle.supportedXdl().first().version}" in manifest)
+            assertTrue("agp=9.5.3" in manifest)
+            assertTrue("di=none" in manifest)
+            assertTrue("jdk=21" in manifest)
+            assertTrue(manifest.any { it.matches(Regex("sources.sha256=[0-9a-f]{64}")) })
+            manifest.drop(1)
+        }
+        assertEquals(1, manifests.distinct().size)
+    }
+
+    @Test
+    fun `android all rejects unsupported profiles before writing`() {
+        val output = root.resolve("rejected")
+        val validFile = androidVersionsFile()
+        fun parse(vararg args: String) {
+            GenerateProjects().parse(
+                listOf("--modules", "6", "--layers", "3", "--output-dir", output.path) + args
+            )
+        }
+        val base = arrayOf("--language", "all", "--type", "android", "--versions-file", validFile.path)
+        assertThrows<UsageError> { parse(*base, "--di", "hilt") }
+        assertThrows<UsageError> { parse(*base, "--di", "metro") }
+        assertThrows<UsageError> { parse(*base, "--di", "none", "--room-database") }
+        assertThrows<UsageError> { parse(*base, "--di", "none", "--android-kotlin-multiplatform-library") }
+        assertThrows<UsageError> { parse(*base, "--di", "none", "--develocity") }
+        assertThrows<UsageError> { parse(*base, "--di", "none", "--gradle", Gradle.latest().version) }
+        val badAgp = root.resolve("bad-agp.yaml").apply {
+            writeText(
+                """
+                project:
+                  jdk: "21"
+                android:
+                  agp: "8.13.0"
+                additionalSettingsPlugins: []
+                additionalBuildGradleRootPlugins: []
+                """.trimIndent()
+            )
+        }
+        assertThrows<UsageError> {
+            parse("--language", "all", "--type", "android", "--di", "none", "--versions-file", badAgp.path)
+        }
+        assertThrows<UsageError> {
+            parse("--language", "all", "--type", "android", "--di", "none")
+        }
+        val extraPlugins = root.resolve("extra-plugins.yaml").apply {
+            writeText(
+                """
+                project:
+                  jdk: "21"
+                additionalSettingsPlugins:
+                  - id: com.fueledbycaffeine.spotlight
+                    version: "1.8.0"
+                """.trimIndent()
+            )
+        }
+        assertThrows<UsageError> {
+            parse("--language", "all", "--type", "android", "--di", "none", "--versions-file", extraPlugins.path)
+        }
+        assertFalse(output.exists())
+    }
+
+    private fun moduleSrcFiles(output: File) = output.walkTopDown()
+        .filter {
+            it.isFile &&
+                !it.startsWith(output.resolve("build-logic")) &&
+                it.relativeTo(output).invariantSeparatorsPath.contains("/src/")
+        }
+        .associate { it.relativeTo(output).invariantSeparatorsPath to it.readBytes().toList() }
 
     private fun sources(output: File) = output.walkTopDown()
         .filter { it.isFile && it.extension == "kt" && !it.startsWith(output.resolve("build-logic")) }

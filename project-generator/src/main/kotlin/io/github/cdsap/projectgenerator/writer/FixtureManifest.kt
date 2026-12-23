@@ -5,6 +5,7 @@ import io.github.cdsap.projectgenerator.model.Gradle
 import io.github.cdsap.projectgenerator.model.LanguageAttributes
 import io.github.cdsap.projectgenerator.model.ProjectGraph
 import io.github.cdsap.projectgenerator.model.Shape
+import io.github.cdsap.projectgenerator.model.TypeProjectRequested
 import io.github.cdsap.projectgenerator.model.Versions
 import java.io.File
 import java.security.MessageDigest
@@ -23,7 +24,8 @@ internal object FixtureManifest {
         requestedModules: Int,
         shape: Shape,
         versions: Versions,
-        gradle: Gradle
+        gradle: Gradle,
+        type: TypeProjectRequested = TypeProjectRequested.JVM
     ) {
         val sources = nodes.map { it.sourcePath(names) }.sorted()
         val hashes = outputs.associateWith { output ->
@@ -54,6 +56,10 @@ internal object FixtureManifest {
                 appendLine("gradle=${gradle.version}")
                 appendLine("jdk=${versions.project.jdk}")
                 appendLine("kotlin=${versions.kotlin.kgp}")
+                if (type == TypeProjectRequested.ANDROID) {
+                    appendLine("agp=${versions.android.agp}")
+                    appendLine("di=${versions.di.name.lowercase()}")
+                }
                 appendLine("junit=${versions.testing.junit4}")
                 appendLine("graph.sha256=${graph.hex()}")
                 appendLine("sources.sha256=${digest.digest().hex()}")

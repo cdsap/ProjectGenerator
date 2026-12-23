@@ -48,7 +48,7 @@ Then, you can use the versions.yaml in the `generate-project` command:
 - `--shape`: triangle, rhombus, flat, rectangle, middle_bottleneck, inverse_triangle (default: rectangle)
 - `--modules` (required): Number of modules to create
 - `--layers`: Number of layers (default: 5)
-- `--language`: kts (default), groovy, both, xdl (experimental JVM and Android) and all (experimental JVM)
+- `--language`: kts (default), groovy, both, xdl (experimental JVM and Android) and all (experimental JVM/Android comparison)
 - `--type`: android (default), jvm
 - `--di`: hilt (default), metro, none
 - `--classes-module`: Number of classes per module (minimum/default: 10)
@@ -130,18 +130,37 @@ The project generated includes modules build scripts in Groovy
 ### `both`
 Two projects will be generated using Kotlin DSL and Groovy
 
-### `all` (experimental JVM comparison)
+### `all` (experimental JVM and Android comparison)
 
 Use a fresh directory and the same XDL-compatible Gradle distribution for all three formats.
 
+#### JVM
 ```bash
 ./projectGenerator generate-project --language all --type jvm --modules 10 --layers 3 \
   --generate-unit-test --output-dir ./projects_generated/comparison
 ```
 
-The generator plans one graph, writes sources and tests once, then copies them to the other formats. Each sibling contains `graph.dot` and `fixture.properties` with the format, version inputs, wrapper distribution, shape, requested and actual module counts (including the app), and SHA-256 hashes of the graph and source tree. Generation checks all three hashes for agreement before writing the manifests. A new invocation can produce a different graph and different sources.
+#### Android
+Android `all` uses the restricted XDL baseline profile: Gradle `9.10.0-milestone-2`, AGP `9.5.3`, Kotlin `2.5.0`, JDK `21`, Android SDK `37.1`, Build Tools `37.0.0`, `--di none`, no Room, no KMP, no Develocity, and no additional plugins (`additionalSettingsPlugins: []` and `additionalBuildGradleRootPlugins: []`).
 
-The XDL restrictions below also apply to `all`. To compare equivalent builds, run `./gradlew --no-build-cache projects assemble test :app:app:dependencies --configuration testRuntimeClasspath` in each sibling with the same JDK. Compare task outcomes and resolved dependencies before timing builds.
+```yaml
+# android-xdl.yaml
+project:
+  jdk: "21"
+additionalSettingsPlugins: []
+additionalBuildGradleRootPlugins: []
+```
+
+```bash
+./projectGenerator generate-project --language all --type android --di none \
+  --modules 10 --layers 3 --generate-unit-test \
+  --versions-file android-xdl.yaml \
+  --output-dir ./projects_generated/android-comparison
+```
+
+The generator plans one graph, writes sources, resources, manifests and tests once, then copies them to the other formats. Each sibling contains `graph.dot` and `fixture.properties` with the format, version inputs, wrapper distribution, shape, requested and actual module counts (including the app), and SHA-256 hashes of the graph and source tree. Generation checks all three hashes for agreement before writing the manifests. A new invocation can produce a different graph and different sources.
+
+For JVM, run `./gradlew --no-build-cache projects assemble test :app:app:dependencies --configuration testRuntimeClasspath` in each sibling with the same JDK. For Android, run `./gradlew --no-scan --no-build-cache assembleDebug testDebugUnitTest lintDebug` in each sibling with JDK 21 and Android SDK 37.1. Compare task outcomes, APKs/AARs, lint reports and resolved dependencies before timing builds.
 
 ### `xdl` (experimental)
 Generate a Kotlin/JVM build with Declarative Gradle settings and module files, plus an included `build-logic` project containing the schema and Kotlin reaction. Start with JDK 23 and a fresh output directory.

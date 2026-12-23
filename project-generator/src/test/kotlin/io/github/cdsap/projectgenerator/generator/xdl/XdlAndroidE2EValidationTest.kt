@@ -1,6 +1,10 @@
 package io.github.cdsap.projectgenerator.generator.xdl
 
+import io.github.cdsap.projectgenerator.ProjectGenerator
 import io.github.cdsap.projectgenerator.model.DependencyInjection
+import io.github.cdsap.projectgenerator.model.Language
+import io.github.cdsap.projectgenerator.model.Shape
+import io.github.cdsap.projectgenerator.model.TypeProjectRequested
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -95,6 +99,52 @@ class XdlAndroidE2EValidationTest {
                 assertEquals("1", suite.getAttribute("tests"), graphTest.path)
                 assertEquals("0", suite.getAttribute("skipped"), graphTest.path)
             }
+        }
+    }
+
+    @Test
+    fun `generated Android ALL variants assemble apps and libraries and run tests and lint`(@TempDir root: File) {
+        ProjectGenerator(
+            modules = 4,
+            layers = 2,
+            shape = Shape.RECTANGLE,
+            language = Language.ALL,
+            typeOfProjectRequested = TypeProjectRequested.ANDROID,
+            versions = AndroidXdlFixture.versions,
+            generateUnitTest = true,
+            projectName = "androidAllSample",
+            projectRootPath = root.path
+        ).write()
+
+        val parser = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        for (variant in listOf("project_kts", "project_groovy", "project_xdl")) {
+            val dir = root.resolve(variant)
+            val log = root.resolve("$variant.log")
+            val result = ProcessBuilder(
+                dir.resolve("gradlew").absolutePath,
+                "--no-scan",
+                "--no-build-cache",
+                "--max-workers=2",
+                "assembleDebug",
+                "testDebugUnitTest",
+                "lintDebug"
+            ).directory(dir).redirectErrorStream(true).redirectOutput(log).start().waitFor()
+            assertEquals(0, result) { "$variant failed:\n" + log.readText().takeLast(12000) }
+
+            val apks = dir.walk().filter { it.extension == "apk" && it.path.contains("/build/outputs/apk/debug/") && it.length() > 0 }.toList()
+            val aars = dir.walk().filter { it.name.endsWith("-debug.aar") && it.path.contains("/build/outputs/aar/") && it.length() > 0 }.toList()
+            val lintReports = dir.walk().filter { it.name == "lint-results-debug.xml" && it.length() > 0 }.toList()
+            assertTrue(apks.isNotEmpty(), "$variant missing debug APK")
+            assertTrue(aars.isNotEmpty(), "$variant missing debug AAR")
+            assertTrue(lintReports.isNotEmpty(), "$variant missing debug lint report")
+
+            val executed = dir.walk()
+                .filter { it.name.startsWith("TEST-") && it.extension == "xml" && it.path.contains("/test-results/testDebugUnitTest/") }
+                .sumOf { file ->
+                    val suite = parser.parse(file).documentElement
+                    suite.getAttribute("tests").toInt() - suite.getAttribute("skipped").toInt()
+                }
+            assertTrue(executed > 0, "No Android local tests executed in $variant")
         }
     }
 }
