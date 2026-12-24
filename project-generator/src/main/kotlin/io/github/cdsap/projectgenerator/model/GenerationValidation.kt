@@ -51,11 +51,9 @@ internal fun validateAndroidAllBaseline(versions: Versions, develocity: Boolean)
     if (versions.android.agp != "9.5.3") {
         throw GenerationValidationException("Android --language all requires AGP 9.5.3.")
     }
-    if (develocity || versions.additionalBuildGradleRootPlugins.isNotEmpty() ||
-        versions.additionalSettingsPlugins.isNotEmpty() || versions.project.develocityUrl.isNotBlank()
-    ) {
+    if (versions.additionalBuildGradleRootPlugins.isNotEmpty() || versions.additionalSettingsPlugins.isNotEmpty()) {
         throw GenerationValidationException(
-            "Disable additional plugins and Develocity for the Android --language all baseline."
+            "Disable additional plugins for the Android --language all baseline."
         )
     }
 }
@@ -100,7 +98,9 @@ fun validateGeneration(
                         if (versions.android.kotlinMultiplatformLibrary && versions.project.jdk != "21") {
                             throw GenerationValidationException("Android XDL KMP libraries require the verified JDK 21 toolchain.")
                         }
-                        if (develocity) throw GenerationValidationException("Android XDL does not support Develocity.")
+                        if (develocity && versions.di != DependencyInjection.NONE) {
+                            throw GenerationValidationException("Android XDL does not support Develocity.")
+                        }
                         if (versions.additionalSettingsPlugins.isNotEmpty() ||
                             versions.additionalBuildGradleRootPlugins.isNotEmpty()
                         ) {

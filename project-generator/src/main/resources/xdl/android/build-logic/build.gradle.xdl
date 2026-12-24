@@ -6,6 +6,7 @@ declarativePluginsKotlin {
       "org.jetbrains.kotlin:kotlin-gradle-plugin:@kgp@",
 @metroPlugin@
 @processorDependencies@
+@scanDependencies@
     ]
   }
 }

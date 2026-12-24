@@ -96,6 +96,37 @@ class MatchedFixturesTest {
     }
 
     @Test
+    fun `android all supports develocity url with identical sources and build scan config`() {
+        val versionsFile = androidVersionsFile()
+        val output = root.resolve("android-dv")
+        val url = "https://solutions.develocity.cloud/"
+        GenerateProjects().parse(
+            listOf(
+                "--modules", "6",
+                "--layers", "3",
+                "--language", "all",
+                "--type", "android",
+                "--di", "none",
+                "--develocity-url", url,
+                "--versions-file", versionsFile.path,
+                "--output-dir", output.path
+            )
+        )
+        assertTrue(output.resolve("project_kts/settings.gradle.kts").readText().contains(url))
+        assertTrue(output.resolve("project_groovy/settings.gradle").readText().contains(url))
+        val xdlSettings = output.resolve("project_xdl/settings.gradle.xdl").readText()
+        assertTrue(xdlSettings.contains("""buildScans { server "$url" }"""))
+        assertTrue(output.resolve("project_xdl/build-logic/src/main/xdl/scan.xdls").isFile)
+        assertTrue(output.resolve("project_xdl/build-logic/src/main/kotlin/com/logic/xdl/ScanReaction.kt").isFile)
+        assertTrue(output.resolve("project_xdl/build-logic/build.gradle.xdl").readText().contains("com.gradle:develocity-gradle-plugin:"))
+        assertTrue(output.resolve("project_xdl/build-logic/src/main/xdl/io.github.cdsap.generated.android.xdl.xdl").readText().contains(":com.logic.xdl.ScanReaction"))
+        val manifests = listOf("kts", "groovy", "xdl").map {
+            output.resolve("project_$it/fixture.properties").readLines().drop(1)
+        }
+        assertEquals(1, manifests.distinct().size)
+    }
+
+    @Test
     fun `android all rejects unsupported profiles before writing`() {
         val output = root.resolve("rejected")
         val validFile = androidVersionsFile()
@@ -109,7 +140,7 @@ class MatchedFixturesTest {
         assertThrows<UsageError> { parse(*base, "--di", "metro") }
         assertThrows<UsageError> { parse(*base, "--di", "none", "--room-database") }
         assertThrows<UsageError> { parse(*base, "--di", "none", "--android-kotlin-multiplatform-library") }
-        assertThrows<UsageError> { parse(*base, "--di", "none", "--develocity") }
+        assertThrows<UsageError> { parse(*base, "--di", "none", "--develocity-url", "http://example.invalid") }
         assertThrows<UsageError> { parse(*base, "--di", "none", "--gradle", Gradle.latest().version) }
         val badAgp = root.resolve("bad-agp.yaml").apply {
             writeText(

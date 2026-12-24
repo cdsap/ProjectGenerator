@@ -141,7 +141,7 @@ Use a fresh directory and the same XDL-compatible Gradle distribution for all th
 ```
 
 #### Android
-Android `all` uses the restricted XDL baseline profile: Gradle `9.10.0-milestone-2`, AGP `9.5.3`, Kotlin `2.5.0`, JDK `21`, Android SDK `37.1`, Build Tools `37.0.0`, `--di none`, no Room, no KMP, no Develocity, and no additional plugins (`additionalSettingsPlugins: []` and `additionalBuildGradleRootPlugins: []`).
+Android `all` uses the restricted XDL baseline profile: Gradle `9.10.0-milestone-2`, AGP `9.5.3`, Kotlin `2.5.0`, JDK `21`, Android SDK `37.1`, Build Tools `37.0.0`, `--di none`, no Room, no KMP, and no additional plugins (`additionalSettingsPlugins: []` and `additionalBuildGradleRootPlugins: []`). Develocity (`--develocity` / `--develocity-url`) is supported using Develocity `4.6.2` and CCUD `2.2` or `2.8.0` with an HTTPS URL.
 
 ```yaml
 # android-xdl.yaml
