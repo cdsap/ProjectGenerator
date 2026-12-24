@@ -229,6 +229,8 @@ jobs:
           dot -Tpng projects_generated/androidFlat150modules/project_kts/graph.dot > flat.png
         env:
             DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_TOKEN }}
+      - name: Check README examples
+        run: ./scripts/check_readme_examples.sh
       - name: Archive production artifacts
         uses: actions/upload-artifact@v7
         with:
