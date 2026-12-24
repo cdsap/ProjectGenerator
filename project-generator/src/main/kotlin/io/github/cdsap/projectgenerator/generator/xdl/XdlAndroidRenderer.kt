@@ -13,7 +13,10 @@ import io.github.cdsap.projectgenerator.model.validateAndroidXdlMetro
 import io.github.cdsap.projectgenerator.model.validateAndroidXdlRoom
 import java.io.File
 
-internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameMaps) {
+internal class XdlAndroidRenderer(
+    nameMaps: ProjectNameMaps,
+    private val develocity: Boolean = false
+) : XdlRenderer(nameMaps) {
     private var kmpLibraries = false
 
     override fun validate(nodes: List<ProjectGraph>, projectName: String, projectRootPath: String, versions: Versions) {
@@ -32,10 +35,11 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
         if (versions.android.agp != "9.5.3" || versions.kotlin.kgp != "2.5.0" || versions.project.jdk !in setOf("21", "23")) {
             throw GenerationValidationException("Android XDL requires AGP 9.5.3, Kotlin 2.5.0 and JDK 21 or 23.")
         }
-        if (versions.additionalBuildGradleRootPlugins.isNotEmpty() || versions.additionalSettingsPlugins.isNotEmpty() ||
-            versions.project.develocityUrl.isNotBlank()
-        ) {
-            throw GenerationValidationException("Disable additional plugins and Develocity for the Android XDL baseline.")
+        if (versions.additionalBuildGradleRootPlugins.isNotEmpty() || versions.additionalSettingsPlugins.isNotEmpty()) {
+            throw GenerationValidationException("Disable additional plugins for the Android XDL baseline.")
+        }
+        if (!develocity && File(projectRootPath, "build-logic/src/main/xdl/scan.xdls").exists()) {
+            throw GenerationValidationException("Existing Develocity configuration conflicts with XDL. Choose a new --output-dir.")
         }
         if (versions.android.kotlinMultiplatformLibrary && versions.project.jdk != "21") {
             throw GenerationValidationException("Android XDL KMP libraries require the verified JDK 21 toolchain. Set project.jdk: '21'.")
@@ -61,6 +65,11 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
             appendLine("""  plugins [{ id "io.github.cdsap.generated.android.xdl" }]""")
             appendLine("""  dependencyResolutionManagement { repositories [:mavenCentral, "https://dl.google.com/dl/android/maven2/"] }""")
             appendLine("  rootProject { name ${literal(projectName)} }")
+            if (develocity) {
+                val url = versions.project.develocityUrl
+                val server = if (url.isBlank()) "" else " server ${literal(url)} "
+                appendLine("  buildScans {$server}")
+            }
             appendLine("  include [")
             nodes.forEach { appendLine("    ${literal(path(it))},") }
             appendLine("  ]")
@@ -106,9 +115,31 @@ internal class XdlAndroidRenderer(nameMaps: ProjectNameMaps) : XdlRenderer(nameM
                     .replace("@processorDependencies@", processorDependencies(versions))
                     .replace("@hiltConfiguration@", hiltConfiguration(versions))
                     .replace("@roomConfiguration@", roomConfiguration(versions))
+                    .replace("@scanDependencies@", scanDependencies(versions))
+                    .replace("@scanReaction@", if (develocity) ", :com.logic.xdl.ScanReaction" else "")
             )
         }
+        if (develocity) {
+            listOf("src/main/xdl/scan.xdls", "src/main/kotlin/com/logic/xdl/ScanReaction.kt").forEach { path ->
+                val resource = "/xdl/jvm/build-logic/$path"
+                val template = checkNotNull(javaClass.getResourceAsStream(resource)) { "Missing template: $resource" }
+                    .bufferedReader().use { it.readText() }
+                val file = root.resolve("build-logic/$path")
+                file.parentFile.mkdirs()
+                file.writeText(template)
+            }
+        }
     }
+
+    private fun scanDependencies(versions: Versions): String =
+        if (develocity) {
+            """
+            "com.gradle:develocity-gradle-plugin:${versions.project.develocity}",
+            "com.gradle:common-custom-user-data-gradle-plugin:${versions.project.ccud}",
+            """.trimIndent()
+        } else {
+            ""
+        }
 
     private fun processorDependencies(versions: Versions): String = buildString {
         if (versions.di == DependencyInjection.HILT || versions.android.roomDatabase) {

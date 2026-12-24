@@ -61,7 +61,7 @@ class ProjectGenerator(
         val xdl = if (language.includesXdl) {
             val xdlRoot = projectLanguageAttributes.single { it.isXdl }.projectName
             val renderer = if (typeOfProjectRequested == TypeProjectRequested.ANDROID) {
-                XdlAndroidRenderer(nameMaps)
+                XdlAndroidRenderer(nameMaps, develocity)
             } else {
                 XdlJvmRenderer(nameMaps, develocity)
             }

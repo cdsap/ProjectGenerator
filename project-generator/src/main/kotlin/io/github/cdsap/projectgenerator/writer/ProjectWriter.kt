@@ -41,7 +41,6 @@ class ProjectWriter(
                 require(gradle.gradle in Gradle.supportedXdl()) {
                     "Android XDL requires an experimental Gradle wrapper."
                 }
-                require(!develocity) { "Android XDL does not support Develocity." }
                 declarative.forEach { xdl.validate(nodes, projectName, it.projectName, versions) }
             }
         }

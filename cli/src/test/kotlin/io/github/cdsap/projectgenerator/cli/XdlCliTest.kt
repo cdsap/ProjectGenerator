@@ -36,7 +36,7 @@ class XdlCliTest {
         )
         assertTrue(output.resolve("settings.gradle.xdl").readText().contains("generated.android.xdl"))
         assertTrue(output.walk().any { it.name == "build.gradle.xdl" && "applicationId" in it.readText() })
-        rejected("Disable additional plugins and Develocity", "--type", "android", "--language", "all", "--di", "none")
+        rejected("Disable additional plugins", "--type", "android", "--language", "all", "--di", "none")
     }
 
     @Test
