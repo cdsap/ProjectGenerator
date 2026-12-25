@@ -124,7 +124,7 @@ jobs:
           distribution: temurin
           java-version: '${{ matrix.java }}'
       - name: Build Process Watcher
-        uses: cdsap/build-process-watcher@v0.8.2
+        uses: cdsap/build-process-watcher@v0.8.3
         with:
           remote_monitoring: 'true'
           export_to_bigquery: 'true'
@@ -160,7 +160,7 @@ jobs:
           distribution: temurin
           java-version: '${{ matrix.java }}'
       - name: Build Process Watcher
-        uses: cdsap/build-process-watcher@v0.8.2
+        uses: cdsap/build-process-watcher@v0.8.3
         with:
           remote_monitoring: 'true'
           export_to_bigquery: 'true'
