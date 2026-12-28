@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - run: ./scripts/test_xdl_wrapper_pruning.sh
       - run: ./scripts/check_xdl_spike.sh
 
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '23'
+          java-version: '25'
       - name: Install Android SDK 37.1 with existing runner licenses
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" </dev/null
