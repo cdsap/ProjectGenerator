@@ -163,6 +163,8 @@ The generator plans one graph, writes sources, resources, manifests and tests on
 For JVM, run `./gradlew --no-build-cache projects assemble test :app:app:dependencies --configuration testRuntimeClasspath` in each sibling with the same JDK. For Android, run `./gradlew --no-scan --no-build-cache assembleDebug testDebugUnitTest lintDebug` in each sibling with JDK 21 and Android SDK 37.1. Compare task outcomes, APKs/AARs, lint reports and resolved dependencies before timing builds.
 
 ### `xdl` (experimental)
+
+Pull requests and pushes to `main` smoke-test generated JVM and Android projects. The [XDL validation workflow](.github/workflows/xdl-validation.yml) runs nightly at 06:17 UTC and can also be started manually from GitHub Actions. It covers wrapper pruning, the original fixture, JVM tooling and plugin checks, Android baseline and Metro, KMP, Hilt and Room.
 Generate a Kotlin/JVM build with Declarative Gradle settings and module files, plus an included `build-logic` project containing the schema and Kotlin reaction. Start with JDK 23 and a fresh output directory.
 
 ```bash

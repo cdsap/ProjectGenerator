@@ -12,6 +12,14 @@ version=$(head -n 1 project-generator/src/main/resources/supported-xdl-gradle-ve
     ./gradlew projects assemble test --max-workers=2
     grep -lE 'tests="[1-9][0-9]*" skipped="0" failures="0" errors="0"' */*/build/test-results/test/TEST-*.xml > "$work/passed"
     echo "Passing test suites: $(wc -l < "$work/passed")"
+)
+
+if [[ ${1:-} == --smoke ]]; then
+    exit 0
+fi
+
+(
+    cd "$work/jvm"
     tools=( "${GRADLE_USER_HOME:-$HOME/.gradle}"/wrapper/dists/gradle-"$version"-bin/*/gradle-"$version"/tools/bin/xdl-gradle-sync )
     sh "${tools[0]}" sync .
     test -s .gradle/xdl/lsp/multiverse-v*.manifest
