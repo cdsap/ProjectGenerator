@@ -18,7 +18,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Smart Retry
-        uses: cdsap/smart-retry-action-starter@f6d0c11719ed3915b2a0246e18a4fd306bb484ed
+        uses: cdsap/smart-retry-action-starter@e3aeabba6f2594d795cc80123ac49740ced9b2ad
       - run: ./scripts/test_xdl_wrapper_pruning.sh
       - run: ./scripts/check_xdl_spike.sh
 
@@ -34,7 +34,7 @@ jobs:
             21
             23
       - name: Smart Retry
-        uses: cdsap/smart-retry-action-starter@f6d0c11719ed3915b2a0246e18a4fd306bb484ed
+        uses: cdsap/smart-retry-action-starter@e3aeabba6f2594d795cc80123ac49740ced9b2ad
       - run: ./gradlew :cli:fatBinary
       - run: ./scripts/check_generated_xdl.sh
 
@@ -54,7 +54,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" </dev/null
           test -s "$ANDROID_HOME/platforms/android-37.1/android.jar"
       - name: Smart Retry
-        uses: cdsap/smart-retry-action-starter@f6d0c11719ed3915b2a0246e18a4fd306bb484ed
+        uses: cdsap/smart-retry-action-starter@e3aeabba6f2594d795cc80123ac49740ced9b2ad
       - name: Build and test the internal XDL Android baseline
         run: ./gradlew --no-scan :project-generator:test --tests '*XdlAndroidE2EValidationTest'
       - name: Verify XDL KMP libraries and independent host tests
@@ -83,7 +83,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" </dev/null
           test -s "$ANDROID_HOME/platforms/android-37.1/android.jar"
       - name: Smart Retry
-        uses: cdsap/smart-retry-action-starter@f6d0c11719ed3915b2a0246e18a4fd306bb484ed
+        uses: cdsap/smart-retry-action-starter@e3aeabba6f2594d795cc80123ac49740ced9b2ad
       - name: Verify XDL Hilt 2.60.1 with KSP2 2.3.4 and processor-side aggregation
         run: ./gradlew --no-scan :project-generator:test --tests '*XdlHiltE2EValidationTest'
       - name: Retain Hilt KSP2 validation results
@@ -108,7 +108,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" </dev/null
           test -s "$ANDROID_HOME/platforms/android-37.1/android.jar"
       - name: Smart Retry
-        uses: cdsap/smart-retry-action-starter@f6d0c11719ed3915b2a0246e18a4fd306bb484ed
+        uses: cdsap/smart-retry-action-starter@e3aeabba6f2594d795cc80123ac49740ced9b2ad
       - name: Verify Room 2.8.5 with KSP2 2.3.4, schemas, DAOs and database tests
         run: ./gradlew --no-scan :project-generator:test --tests '*XdlRoomE2EValidationTest'
       - name: Retain Room KSP2 validation results
@@ -139,7 +139,7 @@ jobs:
           remote_monitoring: 'true'
           export_to_bigquery: 'true'
       - name: Smart Retry
-        uses: cdsap/smart-retry-action-starter@f6d0c11719ed3915b2a0246e18a4fd306bb484ed
+        uses: cdsap/smart-retry-action-starter@e3aeabba6f2594d795cc80123ac49740ced9b2ad
       - name: Run unit tests (excluding E2E tests)
         run: >
           ./gradlew :project-generator:unitTest
@@ -177,7 +177,7 @@ jobs:
           remote_monitoring: 'true'
           export_to_bigquery: 'true'
       - name: Smart Retry
-        uses: cdsap/smart-retry-action-starter@f6d0c11719ed3915b2a0246e18a4fd306bb484ed
+        uses: cdsap/smart-retry-action-starter@e3aeabba6f2594d795cc80123ac49740ced9b2ad
       - name: Run E2E test ${{ matrix.test-class }}
         run: >
           ./gradlew :project-generator:test
@@ -206,7 +206,7 @@ jobs:
           java-version: '${{ matrix.java }}'
           
       - name: Smart Retry
-        uses: cdsap/smart-retry-action-starter@f6d0c11719ed3915b2a0246e18a4fd306bb484ed
+        uses: cdsap/smart-retry-action-starter@e3aeabba6f2594d795cc80123ac49740ced9b2ad
       - name: Build CLI and generate projects
         run: >
           ./gradlew :cli:fatBinary
