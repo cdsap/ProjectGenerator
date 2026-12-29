@@ -29,7 +29,7 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - name: Classify real ProjectGenerator HTTP 429 run 52353871451 (dry-run)
+      - name: Live retry test on real ProjectGenerator HTTP 429 run 52353871451
         id: check
         uses: cdsap/smart-retry-action-starter@1de53a1ae9b2453fa2bbb13bd0f002f1342b2bc6
         with:
@@ -38,9 +38,10 @@ jobs:
           workflow-name: Build
           head-repository: cdsap/ProjectGenerator
           allowed-workflows: Build
-          dry-run: 'true'
+          initial-delay-seconds: '5'
+          dry-run: 'false'
 
-      - name: Assert candidate decision
+      - name: Assert live retry triggered
         shell: bash
         run: |
           echo "decision=${{ steps.check.outputs.decision }}"
@@ -48,5 +49,5 @@ jobs:
           echo "reason=${{ steps.check.outputs.reason }}"
           echo "model-version=${{ steps.check.outputs.model-version }}"
           echo "retry-requested=${{ steps.check.outputs.retry-requested }}"
-          test "${{ steps.check.outputs.decision }}" = "candidate"
-          test "${{ steps.check.outputs.retry-requested }}" = "false"
+          test "${{ steps.check.outputs.decision }}" = "retry"
+          test "${{ steps.check.outputs.retry-requested }}" = "true"
