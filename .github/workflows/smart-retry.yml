@@ -1,0 +1,52 @@
+name: Smart Retry
+
+on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+  push:
+    branches: [test/smart-retry-action]
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: smart-retry-${{ github.event.workflow_run.id || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  retry-on-429:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: cdsap/smart-retry-action-starter@1de53a1ae9b2453fa2bbb13bd0f002f1342b2bc6
+
+  verify-on-real-429-run:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Classify real ProjectGenerator HTTP 429 run 52353871451 (dry-run)
+        id: check
+        uses: cdsap/smart-retry-action-starter@1de53a1ae9b2453fa2bbb13bd0f002f1342b2bc6
+        with:
+          run-id: '52353871451'
+          expected-attempt: '1'
+          workflow-name: Build
+          head-repository: cdsap/ProjectGenerator
+          allowed-workflows: Build
+          dry-run: 'true'
+
+      - name: Assert candidate decision
+        shell: bash
+        run: |
+          echo "decision=${{ steps.check.outputs.decision }}"
+          echo "score=${{ steps.check.outputs.score }}"
+          echo "reason=${{ steps.check.outputs.reason }}"
+          echo "model-version=${{ steps.check.outputs.model-version }}"
+          echo "retry-requested=${{ steps.check.outputs.retry-requested }}"
+          test "${{ steps.check.outputs.decision }}" = "candidate"
+          test "${{ steps.check.outputs.retry-requested }}" = "false"
