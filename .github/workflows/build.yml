@@ -34,13 +34,13 @@ jobs:
           java-version: |
             21
             23
-      - name: Install Smart Retry shell (dry-run)
+      - name: Install Smart Retry shell (live)
         uses: cdsap/smart-retry-action-starter@98fd49382c973286741838c605ba1050dbe3ed5f
         with:
           mode: install-shell
           max-retries: '3'
           job-max-retries: '6'
-          dry-run: 'true'
+          dry-run: 'false'
       - run: ./gradlew :cli:fatBinary
       - shell: bash
         run: ./scripts/check_generated_xdl.sh
@@ -64,13 +64,13 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" </dev/null
           test -s "$ANDROID_HOME/platforms/android-37.1/android.jar"
-      - name: Install Smart Retry shell (dry-run)
+      - name: Install Smart Retry shell (live)
         uses: cdsap/smart-retry-action-starter@98fd49382c973286741838c605ba1050dbe3ed5f
         with:
           mode: install-shell
           max-retries: '3'
           job-max-retries: '6'
-          dry-run: 'true'
+          dry-run: 'false'
       - name: Build and test the internal XDL Android baseline
         run: ./gradlew --no-scan :project-generator:test --tests '*XdlAndroidE2EValidationTest'
       - name: Verify XDL KMP libraries and independent host tests
@@ -103,13 +103,13 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" </dev/null
           test -s "$ANDROID_HOME/platforms/android-37.1/android.jar"
-      - name: Install Smart Retry shell (dry-run)
+      - name: Install Smart Retry shell (live)
         uses: cdsap/smart-retry-action-starter@98fd49382c973286741838c605ba1050dbe3ed5f
         with:
           mode: install-shell
           max-retries: '3'
           job-max-retries: '6'
-          dry-run: 'true'
+          dry-run: 'false'
       - name: Verify XDL Hilt 2.60.1 with KSP2 2.3.4 and processor-side aggregation
         run: ./gradlew --no-scan :project-generator:test --tests '*XdlHiltE2EValidationTest'
       - name: Retain Hilt KSP2 validation results
@@ -137,13 +137,13 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" </dev/null
           test -s "$ANDROID_HOME/platforms/android-37.1/android.jar"
-      - name: Install Smart Retry shell (dry-run)
+      - name: Install Smart Retry shell (live)
         uses: cdsap/smart-retry-action-starter@98fd49382c973286741838c605ba1050dbe3ed5f
         with:
           mode: install-shell
           max-retries: '3'
           job-max-retries: '6'
-          dry-run: 'true'
+          dry-run: 'false'
       - name: Verify Room 2.8.5 with KSP2 2.3.4, schemas, DAOs and database tests
         run: ./gradlew --no-scan :project-generator:test --tests '*XdlRoomE2EValidationTest'
       - name: Retain Room KSP2 validation results
@@ -176,13 +176,13 @@ jobs:
         with:
           remote_monitoring: 'true'
           export_to_bigquery: 'true'
-      - name: Install Smart Retry shell (dry-run)
+      - name: Install Smart Retry shell (live)
         uses: cdsap/smart-retry-action-starter@98fd49382c973286741838c605ba1050dbe3ed5f
         with:
           mode: install-shell
           max-retries: '3'
           job-max-retries: '6'
-          dry-run: 'true'
+          dry-run: 'false'
       - name: Run unit tests (excluding E2E tests)
         run: >
           ./gradlew :project-generator:unitTest
@@ -222,13 +222,13 @@ jobs:
         with:
           remote_monitoring: 'true'
           export_to_bigquery: 'true'
-      - name: Install Smart Retry shell (dry-run)
+      - name: Install Smart Retry shell (live)
         uses: cdsap/smart-retry-action-starter@98fd49382c973286741838c605ba1050dbe3ed5f
         with:
           mode: install-shell
           max-retries: '3'
           job-max-retries: '6'
-          dry-run: 'true'
+          dry-run: 'false'
       - name: Run E2E test ${{ matrix.test-class }}
         run: >
           ./gradlew :project-generator:test
