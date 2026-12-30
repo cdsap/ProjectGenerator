@@ -42,7 +42,7 @@ class XdlCliTest {
     @Test
     fun `Android XDL rejects unsupported CLI and YAML profiles before writing`() {
         val android = arrayOf("--type", "android", "--language", "xdl")
-        rejected("--di none", *android, "--di", "hilt")
+        rejected("Android XDL Hilt", *android, "--di", "hilt")
         val file = root.resolve("versions.yaml")
         file.writeText("android:\n  kotlinMultiplatformLibrary: true")
         rejected("JDK 21", *android, "--di", "none", "--versions-file", file.path)
@@ -59,6 +59,9 @@ class XdlCliTest {
         file.writeText(base)
         generate("room-hilt", *args, "--di", "hilt", "--generate-unit-test")
         assertTrue(root.resolve("room-hilt/settings.gradle.xdl").readText().contains("room true"))
+        file.writeText("additionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n")
+        generate("room-hilt-cli", *args, "--di", "hilt", "--room-database")
+        assertTrue(root.resolve("room-hilt-cli/settings.gradle.xdl").readText().contains("room true"))
         for (processor in listOf("KSP", "KAPT")) {
             file.writeText("project:\n  jdk: '21'\n$base" + "kotlin:\n  kotlinProcessor:\n    processor: $processor\n")
             rejected("KSP1 and KAPT remain disabled", *args, "--di", "none")
@@ -119,8 +122,8 @@ class XdlCliTest {
         generate("metro", *args)
         assertTrue(root.resolve("metro/settings.gradle.xdl").readText().contains("metro true"))
         rejected("requires Gradle", *args, "--gradle", Gradle.latest().version)
-        rejected("without Room or KMP", *args, "--room-database")
-        rejected("without Room or KMP", *args, "--android-kotlin-multiplatform-library")
+        rejected("only --di none or --di hilt", *args, "--room-database")
+        rejected("KMP libraries require --di none", *args, "--android-kotlin-multiplatform-library")
         rejected("does not support Develocity", *args, "--develocity")
         for (override in listOf("metro: '1.6.0'", "metroPlugin: '1.6.0'", "agp: '9.5.2'")) {
             file.writeText(profile + "android:\n  $override\n")
@@ -132,10 +135,11 @@ class XdlCliTest {
         rejected("Kotlin", *args)
         for (feature in listOf("roomDatabase", "kotlinMultiplatformLibrary")) {
             file.writeText(profile + "android:\n  $feature: true\n")
-            rejected("without Room or KMP", *args)
+            val reason = if (feature == "roomDatabase") "only --di none or --di hilt" else "KMP libraries require --di none"
+            rejected(reason, *args)
         }
         file.writeText(profile + "kotlin:\n  kotlinProcessor:\n    processor: KAPT\n")
-        rejected("default processor settings", *args)
+        rejected("KSP2 processor settings", *args)
         file.writeText("di: METRO\n" + profile + "android:\n  metroPlugin: 'unverified'\n")
         rejected("Metro requires", *args)
     }
@@ -189,27 +193,25 @@ class XdlCliTest {
         val file = root.resolve("hilt.yaml")
         val baseline = "additionalSettingsPlugins: []\nadditionalBuildGradleRootPlugins: []\n"
         val args = arrayOf("--type", "android", "--language", "xdl", "--versions-file", file.path)
-        for (override in listOf(
-            "project:\n  jdk: '21'",
-            "kotlin:\n  kgp: '2.4.0'",
-            "kotlin:\n  ksp: '2.3.3'",
-            "kotlin:\n  kotlinTest: '2.4.0'",
-            "testing:\n  junit4: '4.12'",
-            "android:\n  agp: '9.4.0'",
-            "android:\n  hilt: '2.56.2'",
-            "android:\n  hiltAandroidx: '1.2.0'",
-            "android:\n  roomDatabase: true",
-            "android:\n  kotlinMultiplatformLibrary: true",
-            "project:\n  develocityUrl: https://example.invalid"
+        for ((reason, override) in listOf(
+            "Android XDL Hilt" to "project:\n  jdk: '21'",
+            "Kotlin and kotlinTest 2.5.0" to "kotlin:\n  kgp: '2.4.0'",
+            "Android XDL Hilt" to "kotlin:\n  ksp: '2.3.3'",
+            "Kotlin and kotlinTest 2.5.0" to "kotlin:\n  kotlinTest: '2.4.0'",
+            "JUnit 4.13.2" to "testing:\n  junit4: '4.12'",
+            "Android XDL Hilt" to "android:\n  agp: '9.4.0'",
+            "Android XDL Hilt" to "android:\n  hilt: '2.56.2'",
+            "Android XDL Hilt" to "android:\n  hiltAandroidx: '1.2.0'",
+            "KMP libraries require --di none" to "android:\n  kotlinMultiplatformLibrary: true",
+            "Android XDL Hilt" to "project:\n  develocityUrl: https://example.invalid"
         )) {
             file.writeText(baseline + override)
-            rejected("Android XDL Hilt", *args)
+            rejected(reason, *args)
         }
         file.writeText(baseline)
         rejected("requires Gradle", *args, "--gradle", Gradle.latest().version)
-        for (flag in listOf("--room-database", "--android-kotlin-multiplatform-library", "--develocity")) {
-            rejected("Android XDL Hilt", *args, flag)
-        }
+        rejected("KMP libraries require --di none", *args, "--android-kotlin-multiplatform-library")
+        rejected("Android XDL Hilt", *args, "--develocity")
     }
 
     @Test
