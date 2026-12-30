@@ -1,0 +1,70 @@
+name: Synthetic retry429 live test
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/synthetic-retry429.yml'
+jobs:
+  synthetic-live-retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: retry429 {0}
+    steps:
+      - name: Prepare synthetic gradlew (429 on attempt 1, success on attempt 2)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/synth-gradle"
+          cat <<'EOF' > "$RUNNER_TEMP/synth-gradle/gradlew"
+          #!/usr/bin/env bash
+          set -euo pipefail
+          STATE="$RUNNER_TEMP/synth-gradle/attempts"
+          count=0
+          if [ -f "$STATE" ]; then
+            count=$(cat "$STATE")
+          fi
+          count=$((count + 1))
+          echo "$count" > "$STATE"
+          if [ "$count" -eq 1 ]; then
+            cat <<'ERR' >&2
+          FAILURE: Build failed with an exception.
+
+          * What went wrong:
+          Could not resolve all files for configuration ':classpath'.
+          > Could not resolve com.example:plugin:1.0.0.
+            Required by:
+                project :
+             > Could not get resource 'https://plugins.gradle.org/m2/com/example/plugin/1.0.0/plugin-1.0.0.pom'.
+                > Repository Gradle Central Plugin Repository is disabled due to earlier error below:
+                   > Received status code 429 from server: Too Many Requests
+
+          BUILD FAILED in 1s
+          ERR
+            exit 1
+          fi
+          echo "Synthetic attempt $count succeeded"
+          echo "BUILD SUCCESSFUL in 1s"
+          exit 0
+          EOF
+          chmod +x "$RUNNER_TEMP/synth-gradle/gradlew"
+
+      - name: Install Smart Retry shell (live)
+        uses: cdsap/smart-retry-action-starter@98fd49382c973286741838c605ba1050dbe3ed5f
+        with:
+          mode: install-shell
+          dry-run: 'false'
+          max-retries: '2'
+          job-max-retries: '2'
+          initial-delay-seconds: '2'
+          backoff-multiplier: '1'
+
+      - name: Run synthetic Gradle check under retry429
+        working-directory: ${{ runner.temp }}/synth-gradle
+        run: ./gradlew check
+
+      - name: Verify retry429 executed exactly 2 attempts
+        shell: bash
+        run: |
+          attempts=$(cat "$RUNNER_TEMP/synth-gradle/attempts")
+          echo "Observed attempts: $attempts"
+          test "$attempts" -eq 2
