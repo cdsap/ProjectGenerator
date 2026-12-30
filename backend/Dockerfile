@@ -10,7 +10,7 @@ RUN npm install --omit=dev
 COPY . .
 
 # A locally staged fat binary lets the backend track the CLI before the next release.
-ARG GENERATOR_VERSION=v0.7.4
+ARG GENERATOR_VERSION=v0.8.0
 RUN if [ -f projectGenerator ]; then \
       mv projectGenerator /usr/local/bin/projectGenerator; \
     else \
