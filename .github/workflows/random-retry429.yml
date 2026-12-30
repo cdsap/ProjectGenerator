@@ -27,8 +27,8 @@ jobs:
           count=$((count + 1))
           echo "$count" > "$STATE"
 
-          num=$(shuf -i 1-100 -n 1)
-          echo "Attempt $count: random number = $num"
+          num=$(( ${GITHUB_RUN_NUMBER:-0} + ${GITHUB_RUN_ATTEMPT:-1} + count ))
+          echo "Attempt $count: run_number=${GITHUB_RUN_NUMBER:-0} run_attempt=${GITHUB_RUN_ATTEMPT:-1} -> sum = $num (mod 2 = $((num % 2)))"
 
           if [ $((num % 2)) -eq 0 ]; then
             echo "Attempt $count: $num is even -> emitting Gradle HTTP 429 error" >&2
