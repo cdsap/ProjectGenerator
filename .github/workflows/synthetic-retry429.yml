@@ -30,15 +30,20 @@ jobs:
           FAILURE: Build failed with an exception.
 
           * What went wrong:
-          Could not resolve all files for configuration ':classpath'.
-          > Could not resolve com.example:plugin:1.0.0.
-            Required by:
-                project :
-             > Could not get resource 'https://plugins.gradle.org/m2/com/example/plugin/1.0.0/plugin-1.0.0.pom'.
-                > Repository Gradle Central Plugin Repository is disabled due to earlier error below:
-                   > Received status code 429 from server: Too Many Requests
+          Could not resolve all files for configuration 'classpath'.
+          > Repository Gradle Central Plugin Repository is disabled due to earlier error below:
+             > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:2.5.0.
+                > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.5.0/kotlin-gradle-plugins-bom-2.5.0.pom'.
+                   > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.5.0/kotlin-gradle-plugins-bom-2.5.0.pom'.
+                      > Received status code 429 from server: Too Many Requests
+          > There is 1 more failure with an identical cause.
 
-          BUILD FAILED in 1s
+          * Try:
+          > Run with --stacktrace option to get the stack trace.
+          > Run with --info or --debug option to get more log output.
+          > Get more help at https://help.gradle.org.
+
+          BUILD FAILED in 27s
           ERR
             exit 1
           fi
