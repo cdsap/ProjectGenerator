@@ -27,7 +27,7 @@ jobs:
           count=$((count + 1))
           echo "$count" > "$STATE"
 
-          num=$RANDOM
+          num=$(shuf -i 1-100 -n 1)
           echo "Attempt $count: random number = $num"
 
           if [ $((num % 2)) -eq 0 ]; then
