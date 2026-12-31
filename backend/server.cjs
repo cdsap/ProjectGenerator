@@ -3,7 +3,7 @@ const multer = require('multer');
 const cors = require('cors');
 const os = require('node:os');
 const { randomUUID } = require('node:crypto');
-const { argumentsFor, detectXdl, generate, inWorkspace, InvalidRequest } = require('./generation.cjs');
+const { argumentsFor, detectXdl, detectAndroidXdl, generate, inWorkspace, InvalidRequest } = require('./generation.cjs');
 
 async function verifyCaptcha(token) {
     const secret = process.env.RECAPTCHA_SECRET_KEY;
@@ -16,7 +16,7 @@ async function verifyCaptcha(token) {
     return response.ok && (await response.json()).success === true;
 }
 
-function createApp({ cli, tempRoot, xdlGradle, verify = verifyCaptcha }) {
+function createApp({ cli, tempRoot, xdlGradle, xdlAndroid = false, verify = verifyCaptcha }) {
     const app = express();
     const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 1024 * 1024, files: 1, fields: 32 } });
     app.use(cors({
@@ -28,10 +28,10 @@ function createApp({ cli, tempRoot, xdlGradle, verify = verifyCaptcha }) {
     app.use(express.json());
     app.get('/', (req, res) => res.json({ status: 'OK', message: 'Project Generator Backend is running' }));
     app.get('/health', (req, res) => res.json({ status: 'OK', timestamp: new Date().toISOString() }));
-    app.get('/api/capabilities', (req, res) => res.json({ xdlGradle }));
+    app.get('/api/capabilities', (req, res) => res.json({ xdlGradle, xdlAndroid }));
     app.post('/api/generate', upload.single('versions-file'), async (req, res) => {
         if (!await verify(req.body?.captchaToken)) return res.status(403).send('Invalid CAPTCHA');
-        const args = argumentsFor(req.body, xdlGradle);
+        const args = argumentsFor(req.body, xdlGradle, xdlAndroid);
         await inWorkspace(tempRoot, async cwd => {
             const archive = await generate(cli, cwd, args, req.file);
             await new Promise((resolve, reject) => {
@@ -55,8 +55,9 @@ function createApp({ cli, tempRoot, xdlGradle, verify = verifyCaptcha }) {
 if (require.main === module) {
     const cli = '/usr/local/bin/projectGenerator';
     const tempRoot = os.tmpdir();
-    detectXdl(cli, tempRoot).catch(() => null).then(xdlGradle => {
-        const server = createApp({ cli, tempRoot, xdlGradle }).listen(process.env.PORT || 8080, '0.0.0.0');
+    detectXdl(cli, tempRoot).catch(() => null).then(async xdlGradle => {
+        const xdlAndroid = xdlGradle ? await detectAndroidXdl(cli, tempRoot).catch(() => false) : false;
+        const server = createApp({ cli, tempRoot, xdlGradle, xdlAndroid }).listen(process.env.PORT || 8080, '0.0.0.0');
         process.on('SIGTERM', () => server.close());
     });
 }
