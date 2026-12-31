@@ -1,0 +1,80 @@
+name: Random retry429 test
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/random-retry429.yml'
+jobs:
+  random-retry429:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: retry429 {0}
+    steps:
+      - name: Prepare random gradlew (even => HTTP 429 error, odd => success)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/random-gradle"
+          cat <<'EOF' > "$RUNNER_TEMP/random-gradle/gradlew"
+          #!/usr/bin/env bash
+          set -euo pipefail
+          STATE="$RUNNER_TEMP/random-gradle/attempts"
+          count=0
+          if [ -f "$STATE" ]; then
+            count=$(cat "$STATE")
+          fi
+          count=$((count + 1))
+          echo "$count" > "$STATE"
+
+          num=$(( ${GITHUB_RUN_NUMBER:-0} + ${GITHUB_RUN_ATTEMPT:-1} + count ))
+          echo "Attempt $count: run_number=${GITHUB_RUN_NUMBER:-0} run_attempt=${GITHUB_RUN_ATTEMPT:-1} -> sum = $num (mod 2 = $((num % 2)))"
+
+          if [ $((num % 2)) -eq 0 ]; then
+            echo "Attempt $count: $num is even -> emitting Gradle HTTP 429 error" >&2
+            cat <<'ERR' >&2
+          FAILURE: Build failed with an exception.
+
+          * What went wrong:
+          Could not resolve all files for configuration 'classpath'.
+          > Repository Gradle Central Plugin Repository is disabled due to earlier error below:
+             > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:2.5.0.
+                > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.5.0/kotlin-gradle-plugins-bom-2.5.0.pom'.
+                   > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.5.0/kotlin-gradle-plugins-bom-2.5.0.pom'.
+                      > Received status code 429 from server: Too Many Requests
+          > There is 1 more failure with an identical cause.
+
+          * Try:
+          > Run with --stacktrace option to get the stack trace.
+          > Run with --info or --debug option to get more log output.
+          > Get more help at https://help.gradle.org.
+
+          BUILD FAILED in 27s
+          ERR
+            exit 1
+          fi
+
+          echo "Attempt $count: $num is odd -> success"
+          echo "BUILD SUCCESSFUL in 1s"
+          exit 0
+          EOF
+          chmod +x "$RUNNER_TEMP/random-gradle/gradlew"
+
+      - name: Install Smart Retry shell (live)
+        uses: cdsap/smart-retry-action-starter@98fd49382c973286741838c605ba1050dbe3ed5f
+        with:
+          mode: install-shell
+          dry-run: 'false'
+          max-retries: '3'
+          job-max-retries: '6'
+          initial-delay-seconds: '2'
+          backoff-multiplier: '1'
+
+      - name: Run random Gradle check under retry429
+        working-directory: ${{ runner.temp }}/random-gradle
+        run: ./gradlew check
+
+      - name: Print total attempts
+        shell: bash
+        run: |
+          echo "Total attempts before success: $(cat "$RUNNER_TEMP/random-gradle/attempts")"
