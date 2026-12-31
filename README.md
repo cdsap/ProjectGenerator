@@ -19,7 +19,7 @@ brew install project-generator
 
 #### Manual download
 ```
-curl -L https://github.com/cdsap/ProjectGenerator/releases/download/v0.7.4/projectGenerator  --output projectGenerator
+curl -L https://github.com/cdsap/ProjectGenerator/releases/download/v0.8.0/projectGenerator  --output projectGenerator
 chmod 0755 projectGenerator
 ```
 Requires a JDK on `PATH` (Java 23+).
@@ -94,7 +94,7 @@ ProjectGenerator(
 ```
 ### Dependency
 ```
-  implementation("io.github.cdsap:projectgenerator:0.7.4")
+  implementation("io.github.cdsap:projectgenerator:0.8.0")
 ```
 
 # Options
@@ -242,7 +242,7 @@ cd ./projects_generated/android-xdl
 ./gradlew --no-scan assembleDebug testDebugUnitTest lintDebug
 ```
 
-The hosted generator remains JVM-only for XDL. The CI fixtures use an app and three Compose libraries, with either no DI or Metro, without Room, KMP, Develocity or additional plugins.
+The hosted generator supports JVM and Android XDL when its installed CLI passes the startup capability probes. Android profiles include no DI, Metro, Hilt, Room with no DI or Hilt, and KMP libraries without DI or Room. The CI fixtures use an app and three Compose libraries, with either no DI or Metro, without Room, KMP, Develocity or additional plugins.
 
 Run `./gradlew --no-scan :project-generator:test --tests '*XdlAndroidE2EValidationTest'` with Temurin 21 and 23 installed, Android SDK platform 37.1 and Build Tools 37.0.0. The generated build targets JDK 21 with Gradle 9.10.0-milestone-2, AGP 9.5.3 and Kotlin 2.5.0. It runs `assembleDebug testDebugUnitTest lintDebug` and checks the APK resource table, a library AAR, lint reports and executed tests for both module types.
 

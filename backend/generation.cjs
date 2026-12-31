@@ -5,7 +5,7 @@ const execFile = promisify(require('node:child_process').execFile);
 
 class InvalidRequest extends Error {}
 
-function argumentsFor(body, xdlGradle) {
+function argumentsFor(body, xdlGradle, xdlAndroid = false) {
     const enabled = key => [true, 'true', '1', 1].includes(body[key]);
     function choice(name, value, options) {
         if (!options.includes(value)) throw new InvalidRequest('Invalid ' + name + '. Choose ' + options.join(', ') + '.');
@@ -27,8 +27,12 @@ function argumentsFor(body, xdlGradle) {
     const kmp = enabled('android-kotlin-multiplatform-library') || enabled('androidKotlinMultiplatformLibrary');
     if (language === 'xdl') {
         if (!xdlGradle) throw new InvalidRequest('XDL is unavailable on this server.');
-        if (type !== 'jvm' || di !== 'none' || room || kmp || body.processor) {
-            throw new InvalidRequest('XDL requires JVM without Android options.');
+        if (type === 'android' && !xdlAndroid) throw new InvalidRequest('Android XDL is unavailable on this server.');
+        if (type === 'jvm' && (di !== 'none' || room || kmp || body.processor)) {
+            throw new InvalidRequest('JVM XDL requires no DI or Android options.');
+        }
+        if (type === 'android' && (body.processor || (kmp && (di !== 'none' || room)) || (room && di === 'metro'))) {
+            throw new InvalidRequest('Android XDL requires KSP2, KMP without DI or Room, and Room with none or Hilt DI.');
         }
         if (enabled('develocity') || body['develocity-url']) {
             throw new InvalidRequest('Disable Develocity for the hosted XDL profile.');
@@ -68,6 +72,32 @@ async function inWorkspace(tempRoot, action) {
     }
 }
 
+function androidXdlVersions(di) {
+    return JSON.stringify({
+        project: { jdk: di === 'hilt' ? '23' : '21' },
+        additionalSettingsPlugins: [],
+        additionalBuildGradleRootPlugins: []
+    });
+}
+
+async function detectAndroidXdl(cli, tempRoot) {
+    const profiles = [
+        ['none', []], ['metro', []], ['hilt', []],
+        ['none', ['--room-database']], ['hilt', ['--room-database']],
+        ['none', ['--android-kotlin-multiplatform-library']]
+    ];
+    for (const [di, flags] of profiles) {
+        await inWorkspace(tempRoot, async cwd => {
+            await fs.writeFile(path.join(cwd, 'versions.yaml'), androidXdlVersions(di));
+            await execFile(cli, ['generate-project', '--modules=6', '--layers=3', '--type=android',
+                '--language=xdl', '--di=' + di, '--versions-file=versions.yaml', '--output-dir=probe', ...flags],
+                { cwd, timeout: 30000 });
+            await fs.access(path.join(cwd, 'probe/settings.gradle.xdl'));
+        });
+    }
+    return true;
+}
+
 async function detectXdl(cli, tempRoot) {
     // Older releases can accept --language xdl for validation without emitting a build.
     return inWorkspace(tempRoot, async cwd => {
@@ -80,6 +110,10 @@ async function detectXdl(cli, tempRoot) {
 }
 
 async function generate(cli, cwd, args, upload) {
+    if (!upload && args.includes('--language=xdl') && args.includes('--type=android')) {
+        const di = args.find(arg => arg.startsWith('--di='))?.slice(5) ?? 'none';
+        upload = { buffer: androidXdlVersions(di) };
+    }
     if (upload) {
         await fs.writeFile(path.join(cwd, 'versions.yaml'), upload.buffer);
         args.push('--versions-file=' + path.join(cwd, 'versions.yaml'));
@@ -103,4 +137,4 @@ async function generate(cli, cwd, args, upload) {
     return archive;
 }
 
-module.exports = { argumentsFor, detectXdl, inWorkspace, generate, InvalidRequest };
+module.exports = { argumentsFor, detectXdl, detectAndroidXdl, inWorkspace, generate, InvalidRequest };
