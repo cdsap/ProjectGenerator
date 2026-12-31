@@ -5,6 +5,10 @@ import io.github.cdsap.projectgenerator.model.DependencyInjection
 import io.github.cdsap.projectgenerator.model.Processor
 import io.github.cdsap.projectgenerator.model.Versions
 
+/**
+ * The convention plugins are declared here, unapplied, so that modules inherit them from the root classpath.
+ * Otherwise Gradle resolves a separate buildscript classpath for every module that applies one.
+ */
 class BuildGradle {
 
     fun getAndroid(versions: Versions, di: DependencyInjection) = """
@@ -14,6 +18,8 @@ class BuildGradle {
             alias(libs.plugins.kotlin.compose) apply false
             alias(libs.plugins.android.application) apply false
             ${androidLibraryRootPlugin(versions)}
+            id("awesome.androidapp.plugin") apply false
+            id("${androidLibraryConventionPlugin(versions)}") apply false
             ${provideKotlinProcessor(versions)}
             ${diPlugins(di)}
             ${additionalBuildGradlePlugins(versions)}
@@ -24,6 +30,7 @@ class BuildGradle {
     fun getJvm(versions: Versions) = """
         plugins {
             id("org.jetbrains.kotlin.jvm") version "${versions.kotlin.kgp}" apply false
+            id("awesome.kotlin.plugin") apply false
             ${additionalBuildGradlePlugins(versions)}
         }
         """.trimIndent()
@@ -54,6 +61,14 @@ class BuildGradle {
             "alias(libs.plugins.android.kotlin.multiplatform.library) apply false"
         } else {
             "alias(libs.plugins.android.library) apply false"
+        }
+    }
+
+    private fun androidLibraryConventionPlugin(versions: Versions): String {
+        return if (versions.android.kotlinMultiplatformLibrary) {
+            "awesome.android.kmp.lib.plugin"
+        } else {
+            "awesome.androidlib.plugin"
         }
     }
 

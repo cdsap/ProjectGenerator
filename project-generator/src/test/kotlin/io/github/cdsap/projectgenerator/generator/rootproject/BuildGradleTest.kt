@@ -40,4 +40,30 @@ class BuildGradleTest {
 
         assertFalse(result.contains("libs.plugins.kotlin.ksp"))
     }
+
+    @Test
+    fun `android root declares the convention plugins without applying them`() {
+        val result = BuildGradle().getAndroid(Versions(), Versions().di)
+
+        assertTrue(result.contains("""id("awesome.androidapp.plugin") apply false"""))
+        assertTrue(result.contains("""id("awesome.androidlib.plugin") apply false"""))
+        assertFalse(result.contains("awesome.android.kmp.lib.plugin"))
+    }
+
+    @Test
+    fun `android root declares the kmp convention plugin for kotlin multiplatform libraries`() {
+        val versions = Versions(android = Android(kotlinMultiplatformLibrary = true))
+        val result = BuildGradle().getAndroid(versions, versions.di)
+
+        assertTrue(result.contains("""id("awesome.androidapp.plugin") apply false"""))
+        assertTrue(result.contains("""id("awesome.android.kmp.lib.plugin") apply false"""))
+        assertFalse(result.contains("awesome.androidlib.plugin"))
+    }
+
+    @Test
+    fun `jvm root declares the convention plugin without applying it`() {
+        val result = BuildGradle().getJvm(Versions())
+
+        assertTrue(result.contains("""id("awesome.kotlin.plugin") apply false"""))
+    }
 }
