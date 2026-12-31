@@ -1,0 +1,5 @@
+plugin {
+  displayName "Kotlin JVM spike"
+  description "Local Kotlin reaction for the official XDL distribution"
+  reactions [:local.kotlin.KotlinLibraryReaction]
+}

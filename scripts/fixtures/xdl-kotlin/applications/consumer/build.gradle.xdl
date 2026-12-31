@@ -1,0 +1,4 @@
+kotlinLibrary {
+  javaVersion 21
+  dependencies [{ project ":libraries:producer" }]
+}
